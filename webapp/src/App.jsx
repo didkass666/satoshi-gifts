@@ -1,52 +1,54 @@
-import { Gift, Package, TrendingUp, User, Star } from "lucide-react";
-import "./App.css";
+import { motion } from "framer-motion";
+import { Sparkles } from "lucide-react";
 
-export default function App() {
-  return (
-    <div className="app">
-      <div className="background" />
 
-      <header className="header">
-        <h1>Satoshi Gifts</h1>
-        <div className="balance">
-          <Star size={18} />
-          <span>1250</span>
-        </div>
-      </header>
+export default function App(){
 
-      <div className="banner">
-        <h2>🎁 Open Cases</h2>
-        <p>Discover legendary Telegram Gifts</p>
-      </div>
+return (
 
-      <h3 className="section-title">Popular Cases</h3>
+<motion.main
+initial={{opacity:0}}
+animate={{opacity:1}}
 
-      <div className="cases">
-        <div className="case">
-          <div className="emoji">🎄</div>
-          <div className="title">Christmas Case</div>
-          <div className="price">⭐ 199</div>
-        </div>
+style={{
+minHeight:"100vh",
+padding:"24px"
+}}
+>
 
-        <div className="case">
-          <div className="emoji">💎</div>
-          <div className="title">Legendary Case</div>
-          <div className="price">⭐ 999</div>
-        </div>
+<div
+style={{
+maxWidth:420,
+margin:"auto",
+padding:30,
+borderRadius:32,
+background:"var(--card)",
+border:"1px solid var(--border)",
+backdropFilter:"blur(20px)"
+}}
+>
 
-        <div className="case">
-          <div className="emoji">🧸</div>
-          <div className="title">Cute Case</div>
-          <div className="price">⭐ 399</div>
-        </div>
-      </div>
+<Sparkles
+size={42}
+color="#a855f7"
+/>
 
-      <nav className="navbar">
-        <Gift />
-        <Package />
-        <TrendingUp />
-        <User />
-      </nav>
-    </div>
-  );
+<h1>
+SATOSHI GIFTS
+</h1>
+
+<p>
+Digital gifts ecosystem
+</p>
+
+<h2>
+⭐ 12 540
+</h2>
+
+</div>
+
+</motion.main>
+
+)
+
 }

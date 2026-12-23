@@ -6,20 +6,18 @@ return(
 <>
 <Header/>
 
-<div
-style={{
-background:"linear-gradient(135deg,#a855f7,#ec4899)",
+<div style={{
+background:"rgba(255,255,255,.12)",
 padding:30,
 borderRadius:30
-}}
->
+}}>
 
-<h2>
-🎁 Welcome
-</h2>
+<h1>
+Welcome 🎁
+</h1>
 
 <p>
-Open rare digital gifts
+Open digital gifts
 </p>
 
 </div>

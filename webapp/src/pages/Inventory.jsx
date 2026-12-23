@@ -1,60 +1,37 @@
-import {useGameStore} from "../game/gameStore";
-
+import {useGame} from "../store/game";
 
 export default function Inventory(){
 
-const items=useGameStore(
-s=>s.inventory
-)
-
+const items=useGame(s=>s.inventory);
 
 return(
-
-<div>
-
+<>
 <h1>
 📦 Inventory
 </h1>
 
-
 {
-items.length===0
-?
-<p>No gifts yet</p>
-
-:
-
-items.map((item,i)=>(
-
-<div
-key={i}
+items.map((x,i)=>
+<div key={i}
 style={{
-background:"rgba(255,255,255,.1)",
-padding:15,
+padding:20,
 margin:10,
+background:"rgba(255,255,255,.12)",
 borderRadius:20
 }}
 >
 
-{item.icon}
-
-<b>
-{item.name}
-</b>
+{x.icon} {x.name}
 
 <br/>
 
-{item.rarity}
+{x.rarity}
 
 </div>
-
-))
-
+)
 }
 
-
-</div>
-
+</>
 )
 
 }

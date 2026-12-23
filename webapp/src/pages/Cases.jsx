@@ -1,22 +1,16 @@
 import CaseCard from "../components/CaseCard";
 
-
 export default function Cases(){
 
 return(
-
-<div>
-
+<>
 <h1>
-🎁 Cases
+Cases
 </h1>
-
 
 <CaseCard/>
 
-
-</div>
-
+</>
 )
 
 }

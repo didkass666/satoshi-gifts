@@ -1,30 +1,49 @@
 export const gifts=[
 {
-id:1,
+id:"diamond",
 name:"Diamond Bear",
 icon:"💎",
 rarity:"Legendary",
-chance:2
+chance:3
 },
 {
-id:2,
-name:"Golden Box",
+id:"gold",
+name:"Golden Gift",
 icon:"🎁",
 rarity:"Epic",
-chance:15
+chance:12
 },
 {
-id:3,
+id:"bear",
 name:"Cute Bear",
 icon:"🧸",
 rarity:"Rare",
-chance:40
+chance:35
 },
 {
-id:4,
+id:"star",
 name:"Star Pack",
 icon:"⭐",
 rarity:"Common",
-chance:43
+chance:50
 }
-]
+];
+
+
+export function rollGift(){
+
+let r=Math.random()*100;
+let total=0;
+
+for(const gift of gifts){
+
+total+=gift.chance;
+
+if(r<=total)
+return gift;
+
+}
+
+return gifts[3];
+
+}

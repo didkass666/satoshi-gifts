@@ -1,53 +1,47 @@
-import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import {
+BrowserRouter,
+Routes,
+Route
+} from "react-router-dom";
+
+import Home from "./pages/Home";
+import Cases from "./pages/Cases";
+import Inventory from "./pages/Inventory";
+import Upgrade from "./pages/Upgrade";
+import Profile from "./pages/Profile";
+
+import BottomNav from "./widgets/BottomNav";
 
 
 export default function App(){
 
 return (
 
-<motion.main
-initial={{opacity:0}}
-animate={{opacity:1}}
+<BrowserRouter>
 
+<main
 style={{
 minHeight:"100vh",
-padding:"24px"
+padding:24,
+paddingBottom:120
 }}
 >
 
-<div
-style={{
-maxWidth:420,
-margin:"auto",
-padding:30,
-borderRadius:32,
-background:"var(--card)",
-border:"1px solid var(--border)",
-backdropFilter:"blur(20px)"
-}}
->
+<Routes>
 
-<Sparkles
-size={42}
-color="#a855f7"
-/>
+<Route path="/" element={<Home/>}/>
+<Route path="/cases" element={<Cases/>}/>
+<Route path="/inventory" element={<Inventory/>}/>
+<Route path="/upgrade" element={<Upgrade/>}/>
+<Route path="/profile" element={<Profile/>}/>
 
-<h1>
-SATOSHI GIFTS
-</h1>
+</Routes>
 
-<p>
-Digital gifts ecosystem
-</p>
+</main>
 
-<h2>
-⭐ 12 540
-</h2>
+<BottomNav/>
 
-</div>
-
-</motion.main>
+</BrowserRouter>
 
 )
 

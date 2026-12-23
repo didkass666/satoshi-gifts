@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 import Cases from "./pages/Cases";
 import Inventory from "./pages/Inventory";
 import Profile from "./pages/Profile";
+import Opening from "./pages/Opening";
 
 import "./styles/global.css";
 
@@ -24,6 +25,7 @@ paddingBottom:100
 <Routes>
 
 <Route path="/" element={<Home/>}/>
+<Route path="/opening" element={<Opening/>}/>
 <Route path="/cases" element={<Cases/>}/>
 <Route path="/inventory" element={<Inventory/>}/>
 <Route path="/profile" element={<Profile/>}/>

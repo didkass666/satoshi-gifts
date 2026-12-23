@@ -1,0 +1,16 @@
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+background:
+radial-gradient(circle at top,#6d28d9,#090014 55%);
+color:white;
+font-family:Inter,Arial,sans-serif;
+min-height:100vh;
+}
+
+button{
+font-family:inherit;
+}

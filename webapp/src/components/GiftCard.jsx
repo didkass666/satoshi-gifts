@@ -1,50 +1,31 @@
-import { motion } from "framer-motion";
+import {motion} from "framer-motion";
 
-export default function GiftCard({icon,title,price}){
+export default function GiftCard({gift}){
 
-return (
-
+return(
 <motion.div
-
-whileHover={{
-scale:1.04
-}}
-
+whileHover={{scale:1.05}}
 style={{
-background:"rgba(255,255,255,.07)",
-border:"1px solid rgba(255,255,255,.1)",
-borderRadius:28,
-padding:22,
+background:"rgba(255,255,255,.1)",
+borderRadius:25,
+padding:25,
 textAlign:"center"
 }}
-
 >
 
-<div
-style={{
-fontSize:50
-}}
->
-{icon}
+<div style={{fontSize:55}}>
+{gift.icon}
 </div>
 
-
 <h3>
-{title}
+{gift.name}
 </h3>
 
-
-<p
-style={{
-color:"#c084fc"
-}}
->
-⭐ {price}
+<p>
+{gift.rarity}
 </p>
 
-
 </motion.div>
-
 )
 
 }

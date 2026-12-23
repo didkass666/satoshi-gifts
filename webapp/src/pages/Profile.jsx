@@ -1,10 +1,10 @@
 export default function Profile(){
 
-return (
-<div>
+return(
+<>
 <h1>👤 Profile</h1>
-<p>Satoshi member</p>
-</div>
+<p>Satoshi Collector</p>
+</>
 )
 
 }

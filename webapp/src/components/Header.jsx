@@ -1,14 +1,17 @@
-import { Star } from "lucide-react";
+import {Star} from "lucide-react";
+import {useUserStore} from "../store/userStore";
 
 export default function Header(){
 
-return (
-<header
+const stars=useUserStore(s=>s.stars)
+
+return(
+<div
 style={{
 display:"flex",
 justifyContent:"space-between",
 alignItems:"center",
-marginBottom:30
+marginBottom:25
 }}
 >
 
@@ -18,22 +21,15 @@ Satoshi Gifts
 
 <div
 style={{
-background:"rgba(255,255,255,.08)",
-padding:"10px 18px",
-borderRadius:20,
-display:"flex",
-gap:8,
-alignItems:"center"
+background:"rgba(255,255,255,.12)",
+padding:"10px 16px",
+borderRadius:20
 }}
 >
-
-<Star size={18} color="#facc15"/>
-
-12450
-
+<Star size={16}/> {stars}
 </div>
 
-</header>
+</div>
 )
 
 }

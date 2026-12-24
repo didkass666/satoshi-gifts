@@ -1,28 +1,40 @@
 import Header from "../components/Header";
+import GlassCard from "../components/GlassCard";
+import CaseCard from "../components/CaseCard";
+
 
 export default function Home(){
 
 return(
+
 <>
+
 <Header/>
 
-<div style={{
-background:"rgba(255,255,255,.12)",
-padding:30,
-borderRadius:30
-}}>
 
-<h1>
-Welcome 🎁
-</h1>
+<GlassCard>
+
+<h2>
+🎁 Welcome back
+</h2>
 
 <p>
-Open digital gifts
+Open cases and collect gifts
 </p>
 
-</div>
+</GlassCard>
+
+
+<h2>
+Featured Case
+</h2>
+
+
+<CaseCard/>
+
 
 </>
+
 )
 
 }

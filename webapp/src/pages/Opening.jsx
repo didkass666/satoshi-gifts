@@ -1,89 +1,129 @@
 import {motion} from "framer-motion";
-import {useGame} from "../store/game";
+import {useEffect,useState} from "react";
+
+
+const gifts=[
+"🎁",
+"🧸",
+"⭐",
+"💎",
+"🎀",
+"🐻",
+"👑"
+];
 
 
 export default function Opening(){
 
-const opening = useGame(s=>s.opening);
-const reward = useGame(s=>s.reward);
+const [done,setDone]=useState(false);
 
 
-return (
+useEffect(()=>{
+
+setTimeout(()=>{
+
+setDone(true);
+
+},3500);
+
+
+},[]);
+
+
+
+return(
+
+<div style={{
+textAlign:"center",
+overflow:"hidden"
+}}>
+
+
+<h1>
+🎁 Opening Case
+</h1>
+
 
 <div
 style={{
-textAlign:"center",
-paddingTop:80
+position:"relative",
+height:100,
+overflow:"hidden",
+borderRadius:30,
+background:"rgba(255,255,255,.1)"
 }}
 >
 
-<motion.div
-
-animate={{
-rotate: opening ? 360 : 0,
-scale: opening ? 1.3 : 1
-}}
-
-transition={{
-duration:2
-}}
-
-style={{
-fontSize:100
-}}
-
->
-🎁
-</motion.div>
-
-
-{
-opening &&
-
-<h2>
-Открываем...
-</h2>
-
-}
-
-
-
-{
-reward &&
 
 <motion.div
 
 initial={{
-scale:0,
-opacity:0
+x:0
 }}
 
 animate={{
-scale:1,
-opacity:1
+x:-900
+}}
+
+transition={{
+duration:3.5,
+ease:"easeOut"
+}}
+
+style={{
+
+display:"flex",
+gap:30,
+fontSize:60,
+padding:20,
+width:2000
+
 }}
 
 >
 
-<h1>
-{reward.icon}
-</h1>
 
+{
+Array(5)
+.fill(gifts)
+.flat()
+.map((g,i)=>(
 
-<h2>
-{reward.name}
-</h2>
+<div key={i}>
+{g}
+</div>
 
-
-<h3>
-{reward.rarity}
-</h3>
+))
+}
 
 
 </motion.div>
 
-}
 
+<div style={{
+position:"absolute",
+left:"50%",
+top:0,
+height:"100%",
+width:3,
+background:"white"
+}}/>
+
+
+</div>
+
+
+{
+
+done &&
+
+<h2>
+
+💎 YOU WON
+
+</h2>
+
+}
 
 
 </div>

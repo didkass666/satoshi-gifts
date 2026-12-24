@@ -13,6 +13,7 @@ export default function Opening() {
     const balance = useGame(s => s.balance);
     const rollDrop = useGame(s => s.rollDrop);
     const settleDrop = useGame(s => s.settleDrop);
+    const setBalance = useGame(s => s.setBalance);
 
     // какой кейс открыаем — из query (?case=id), по умолчанию первый
     const params = new URLSearchParams(window.location.search);
@@ -51,6 +52,11 @@ export default function Opening() {
 
         if (!d) return;
 
+        // Сразу списываем цену кейса — честная игра
+        if (caseData.price > 0) {
+            setBalance(balance - caseData.price);
+        }
+
         spinKey.current += 1;
         setDrop(d);
         setPhase("spinning");
@@ -72,6 +78,30 @@ export default function Opening() {
 
             <button className="back" onClick={() => navigate("/")}>
                 ← Назад
+            </button>
+
+            {/* ===== РУЛЕТКА СВЕРХУ ===== */}
+
+            <Roulette
+                key={spinKey.current}
+                gifts={cards}
+                winner={phase === "spinning" || phase === "done" ? drop.card : null}
+                duration={6000}
+                onFinish={onSpinFinish}
+            />
+
+            <button
+                className={`open-btn ${phase === "spinning" ? "disabled" : ""}`}
+                onClick={openCase}
+                disabled={phase === "spinning" || caseData.price > balance}
+            >
+                {
+                    phase === "spinning"
+                        ? "Открываем..."
+                        : caseData.price > balance
+                            ? "Недостаточно ⭐"
+                            : `OPEN CASE — ${caseData.price === 0 ? "FREE" : "⭐ " + caseData.price}`
+                }
             </button>
 
             {/* ===== ОПИСАНИЕ КЕЙСА ===== */}
@@ -142,32 +172,6 @@ export default function Opening() {
                 ))}
 
             </div>
-
-            {/* ===== РУЛЕТКА ===== */}
-
-            <h2 className="section-title">Рулетка</h2>
-
-            <Roulette
-                key={spinKey.current}
-                gifts={cards}
-                winner={phase === "spinning" || phase === "done" ? drop.card : null}
-                duration={6000}
-                onFinish={onSpinFinish}
-            />
-
-            <button
-                className={`open-btn ${phase === "spinning" ? "disabled" : ""}`}
-                onClick={openCase}
-                disabled={phase === "spinning" || caseData.price > balance}
-            >
-                {
-                    phase === "spinning"
-                        ? "Открываем..."
-                        : caseData.price > balance
-                            ? "Недостаточно ⭐"
-                            : `OPEN CASE — ${caseData.price === 0 ? "FREE" : "⭐ " + caseData.price}`
-                }
-            </button>
 
             {/* ===== МОДАЛКА НАГРАДЫ ===== */}
 

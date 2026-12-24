@@ -94,18 +94,10 @@ export const useGame = create((set, get) => ({
 
   },
 
-  // Списываем цену и выдаём награду ПОСЛЕ остановки ленты
+  // Списываем цену (уже сделано при запуске) и выдаём награду ПОСЛЕ остановки ленты
   settleDrop(drop) {
 
     if (!drop) return false;
-
-    const box = getCase(drop.caseId);
-
-    if (box && box.price > 0) {
-      set((state) => ({
-        balance: state.balance - box.price
-      }));
-    }
 
     if (drop.type === "stars") {
 
@@ -119,6 +111,8 @@ export const useGame = create((set, get) => ({
 
         xp: state.xp + 20,
 
+        level: Math.floor((state.xp + 20) / 500) + 1,
+
         reward: {
           type: "stars",
           amount: drop.amount
@@ -130,15 +124,23 @@ export const useGame = create((set, get) => ({
 
     }
 
+    // Подарок сразу добавляем в инвентарь — награда гарантированно выдана
     set((state) => ({
+
+      inventory: [...state.inventory, drop.gift],
+
+      inventoryValue: state.inventoryValue + drop.gift.sellPrice,
 
       opened: state.opened + 1,
 
       xp: state.xp + 30,
 
+      level: Math.floor((state.xp + 30) / 500) + 1,
+
       reward: {
         type: "gift",
-        gift: drop.gift
+        gift: drop.gift,
+        settled: true
       }
 
     }));
@@ -157,32 +159,14 @@ export const useGame = create((set, get) => ({
 
   },
 
-  addRewardToInventory() {
+  // Оставить подарок в инвентаре (он уже там после settleDrop)
+  keepReward() {
 
-    const reward = get().reward;
-
-    if (!reward) return;
-
-    if (reward.type !== "gift") return;
-
-    const gift = reward.gift;
-
-    set((state) => ({
-
-      inventory: [
-        ...state.inventory,
-        gift
-      ],
-
-      inventoryValue:
-        state.inventoryValue + gift.sellPrice,
-
-      reward: null
-
-    }));
+    set({ reward: null });
 
   },
 
+  // Продать только что выпавший подарок: убираем из инвентаря, начисляем звёзды
   sellReward() {
 
     const reward = get().reward;
@@ -193,17 +177,31 @@ export const useGame = create((set, get) => ({
 
     const gift = reward.gift;
 
-    set((state) => ({
+    set((state) => {
 
-      balance:
-        state.balance + gift.sellPrice,
+      const idx = state.inventory.findLastIndex(
+        (x) => x.id === gift.id
+      );
 
-      starsEarned:
-        state.starsEarned + gift.sellPrice,
+      const inv = [...state.inventory];
 
-      reward: null
+      if (idx !== -1) inv.splice(idx, 1);
 
-    }));
+      return {
+
+        inventory: inv,
+
+        inventoryValue: state.inventoryValue - gift.sellPrice,
+
+        balance: state.balance + gift.sellPrice,
+
+        starsEarned: state.starsEarned + gift.sellPrice,
+
+        reward: null
+
+      };
+
+    });
 
   },
 
@@ -237,6 +235,12 @@ export const useGame = create((set, get) => ({
     set({
       reward: null
     });
+
+  },
+
+  setBalance(value) {
+
+    set({ balance: Math.max(0, Math.floor(value)) });
 
   }
 

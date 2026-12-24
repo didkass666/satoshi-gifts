@@ -3,21 +3,65 @@ position:relative;
 overflow:hidden;
 height:220px;
 width:100%;
-background:#111827;
+background:linear-gradient(180deg,#1a0b2e,#12061f);
 border-radius:24px;
-border:1px solid rgba(255,255,255,.08);
+border:1px solid rgba(168,85,247,.25);
+box-shadow:inset 0 0 40px rgba(88,28,135,.35);
 }
 
+/* Стрелка / указатель — всегда точно по центру */
 .roulette-pointer{
 position:absolute;
 left:50%;
 top:0;
 transform:translateX(-50%);
-width:5px;
+width:4px;
 height:100%;
-background:#fff;
+background:linear-gradient(180deg,#c084fc,#a855f7,#7c3aed);
+z-index:6;
+border-radius:4px;
+box-shadow:0 0 14px rgba(192,132,252,.9);
+}
+
+.roulette-pointer::before{
+content:"";
+position:absolute;
+top:-2px;
+left:50%;
+transform:translateX(-50%);
+border-left:9px solid transparent;
+border-right:9px solid transparent;
+border-top:12px solid #c084fc;
+filter:drop-shadow(0 0 6px rgba(192,132,252,.9));
+}
+
+.spin-glow{
+animation:pointerPulse 1s ease-in-out infinite;
+}
+
+@keyframes pointerPulse{
+0%,100%{box-shadow:0 0 10px rgba(192,132,252,.7)}
+50%{box-shadow:0 0 26px rgba(216,180,254,1)}
+}
+
+/* Затухание по краям */
+.roulette-fade{
+position:absolute;
+top:0;
+bottom:0;
+width:70px;
 z-index:5;
-box-shadow:0 0 15px white;
+pointer-events:none;
+}
+
+.roulette-fade-left{
+left:0;
+background:linear-gradient(90deg,#150826,transparent);
+}
+
+.roulette-fade-right{
+right:0;
+background:linear-gradient(-90deg,#150826,transparent);
 }
 
 .roulette-strip{
@@ -32,13 +76,12 @@ width:150px;
 height:170px;
 flex-shrink:0;
 border-radius:22px;
-background:#1f2937;
+background:linear-gradient(160deg,#241243,#180a2e);
 display:flex;
 flex-direction:column;
 align-items:center;
 justify-content:center;
 padding:12px;
-transition:.25s;
 }
 
 .roulette-card img{
@@ -59,24 +102,24 @@ text-align:center;
 .roulette-card span{
 margin-top:8px;
 font-size:13px;
-color:#d1d5db;
+color:#d8b4fe;
 }
 
 .rarity-common{
-border:2px solid #6b7280;
+border:2px solid #6d5b8e;
 }
 
 .rarity-rare{
-border:2px solid #3b82f6;
-box-shadow:0 0 12px rgba(59,130,246,.35);
+border:2px solid #8b5cf6;
+box-shadow:0 0 14px rgba(139,92,246,.45);
 }
 
 .rarity-epic{
 border:2px solid #a855f7;
-box-shadow:0 0 18px rgba(168,85,247,.45);
+box-shadow:0 0 20px rgba(168,85,247,.6);
 }
 
 .rarity-legendary{
-border:2px solid #f59e0b;
-box-shadow:0 0 24px rgba(245,158,11,.55);
+border:2px solid #d946ef;
+box-shadow:0 0 26px rgba(217,70,239,.65);
 }

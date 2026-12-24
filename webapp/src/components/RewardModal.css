@@ -1,0 +1,143 @@
+.reward-overlay{
+position:fixed;
+inset:0;
+background:rgba(10,2,20,.8);
+backdrop-filter:blur(8px);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:50;
+padding:24px;
+}
+
+.reward-modal{
+position:relative;
+width:100%;
+max-width:340px;
+background:linear-gradient(160deg,#2a1145,#170a2b);
+border:1px solid rgba(168,85,247,.4);
+border-radius:28px;
+padding:28px 22px;
+text-align:center;
+box-shadow:0 24px 80px rgba(124,58,237,.45);
+animation:pop .35s cubic-bezier(.2,1.4,.4,1);
+overflow:hidden;
+}
+
+.reward-glow{
+position:absolute;
+top:-60px;left:50%;
+transform:translateX(-50%);
+width:220px;height:160px;
+background:radial-gradient(ellipse at center,rgba(168,85,247,.45),transparent 70%);
+pointer-events:none;
+animation:glowPulse 2s ease-in-out infinite;
+}
+
+@keyframes glowPulse{
+0%,100%{opacity:.6}
+50%{opacity:1}
+}
+
+.reward-label{
+text-transform:uppercase;
+letter-spacing:3px;
+font-size:11px;
+font-weight:800;
+color:#a855f7;
+margin-bottom:4px;
+}
+
+.reward-rarity{
+display:inline-block;
+margin-top:4px;
+padding:4px 12px;
+border-radius:999px;
+font-size:11px;
+font-weight:800;
+letter-spacing:2px;
+text-transform:uppercase;
+background:rgba(168,85,247,.15);
+border:1px solid rgba(168,85,247,.5);
+color:#e9d5ff;
+}
+
+.reward-actions{
+display:flex;
+gap:10px;
+}
+
+.reward-actions button{
+flex:1;
+margin-top:10px;
+}
+
+.btn-sell{
+background:linear-gradient(135deg,#7c3aed,#a855f7)!important;
+}
+
+.btn-keep{
+background:rgba(168,85,247,.12)!important;
+border:1px solid rgba(168,85,247,.5)!important;
+color:#e9d5ff!important;
+}
+
+.reward-hint{
+margin-top:12px;
+font-size:11px;
+color:#8b7aa8;
+}
+
+@keyframes pop{
+from{transform:scale(.8);opacity:0}
+to{transform:scale(1);opacity:1}
+}
+
+.reward-modal img{
+width:120px;
+height:120px;
+object-fit:contain;
+filter:drop-shadow(0 0 18px rgba(168,85,247,.6));
+}
+
+.reward-modal h1{
+font-size:52px;
+margin:6px 0;
+}
+
+.reward-modal h2{
+margin:10px 0 4px;
+color:#fff;
+}
+
+.reward-modal p{
+color:#c4b5fd;
+text-transform:uppercase;
+letter-spacing:2px;
+font-size:13px;
+font-weight:700;
+margin-bottom:8px;
+}
+
+.reward-modal h3{
+color:#e9d5ff;
+margin-bottom:16px;
+}
+
+.reward-modal button{
+display:block;
+width:100%;
+margin-top:10px;
+background:linear-gradient(135deg,#7c3aed,#a855f7);
+border:0;
+color:white;
+padding:14px;
+border-radius:16px;
+font-weight:700;
+font-size:15px;
+cursor:pointer;
+}
+
+.reward-modal button:hover{
+filter:brightness(1.15);
+}

@@ -24,11 +24,17 @@ padding:12px 18px;
 
 border-radius:16px;
 
-background:#1f2937;
+background:linear-gradient(135deg,#2a1145,#1d0b33);
+
+border:1px solid rgba(168,85,247,.35);
 
 font-weight:bold;
 
 font-size:20px;
+
+color:#e9d5ff;
+
+box-shadow:0 8px 24px rgba(124,58,237,.25);
 
 }
 
@@ -46,7 +52,9 @@ margin-bottom:30px;
 
 .stats div{
 
-background:#1f2937;
+background:linear-gradient(160deg,#241243,#170a2b);
+
+border:1px solid rgba(168,85,247,.25);
 
 border-radius:20px;
 
@@ -58,13 +66,15 @@ text-align:center;
 
 .stats span{
 
-color:#9ca3af;
+color:#c4b5fd;
 
 }
 
 .title{
 
 margin-bottom:20px;
+
+color:#f3e8ff;
 
 }
 
@@ -75,5 +85,197 @@ display:flex;
 flex-direction:column;
 
 gap:20px;
+
+}
+
+/* ===== кейс-блок с описанием дропов ===== */
+
+.case-block{
+
+background:linear-gradient(160deg,#241243,#150926);
+
+border:1px solid rgba(168,85,247,.3);
+
+border-radius:24px;
+
+padding:18px;
+
+box-shadow:0 14px 40px rgba(88,28,135,.3);
+
+}
+
+.case-block-head{
+
+display:flex;
+
+justify-content:space-between;
+
+align-items:center;
+
+margin-bottom:14px;
+
+}
+
+.case-block-head h3{
+
+font-size:19px;
+
+color:#fff;
+
+}
+
+.case-price-tag{
+
+background:rgba(168,85,247,.18);
+
+border:1px solid rgba(168,85,247,.45);
+
+color:#e9d5ff;
+
+padding:6px 12px;
+
+border-radius:12px;
+
+font-weight:700;
+
+font-size:14px;
+
+}
+
+.drop-list{
+
+display:flex;
+
+flex-direction:column;
+
+gap:10px;
+
+}
+
+.drop-item{
+
+display:flex;
+
+align-items:center;
+
+gap:12px;
+
+background:rgba(255,255,255,.04);
+
+border:1px solid rgba(192,132,252,.15);
+
+border-radius:14px;
+
+padding:8px 12px;
+
+}
+
+.drop-item img{
+
+width:40px;
+
+height:40px;
+
+object-fit:contain;
+
+border-radius:8px;
+
+}
+
+.drop-info{
+
+display:flex;
+
+flex-direction:column;
+
+flex:1;
+
+}
+
+.drop-name{
+
+font-size:14px;
+
+font-weight:600;
+
+color:#f5f3ff;
+
+}
+
+.drop-rarity{
+
+font-size:11px;
+
+text-transform:uppercase;
+
+letter-spacing:1px;
+
+font-weight:700;
+
+}
+
+.r-common{ color:#a78bfa; }
+.r-rare{ color:#8b5cf6; }
+.r-epic{ color:#c084fc; }
+.r-legendary{ color:#e879f9; }
+.r-stars{ color:#d8b4fe; }
+
+.drop-percent{
+
+font-weight:800;
+
+font-size:15px;
+
+color:#d8b4fe;
+
+min-width:56px;
+
+text-align:right;
+
+}
+
+.more-note{
+
+margin-top:10px;
+
+font-size:12px;
+
+color:#a78bfa;
+
+}
+
+.open-case-btn{
+
+margin-top:14px;
+
+width:100%;
+
+background:linear-gradient(135deg,#7c3aed,#a855f7);
+
+border:0;
+
+color:white;
+
+padding:14px;
+
+border-radius:16px;
+
+font-weight:800;
+
+letter-spacing:1px;
+
+cursor:pointer;
+
+box-shadow:0 10px 26px rgba(124,58,237,.45);
+
+transition:.2s;
+
+}
+
+.open-case-btn:hover{
+
+filter:brightness(1.15);
+
+transform:translateY(-1px);
 
 }

@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { useGame } from "../store/game";
-import { cases } from "../data/cases";
-import CaseCard from "../components/CaseCard";
+import { useGame, caseOutcomes } from "../store/game";
+import { CASES } from "../data/cases";
 import "./Home.css";
 
 export default function Home() {
@@ -9,9 +8,7 @@ export default function Home() {
     const navigate = useNavigate();
 
     const balance = useGame(s => s.balance);
-
     const inventory = useGame(s => s.inventory);
-
     const opened = useGame(s => s.opened);
 
     return (
@@ -52,7 +49,7 @@ export default function Home() {
 
             <h2 className="title">
 
-                Cases
+                Cases — что падает и шансы
 
             </h2>
 
@@ -60,25 +57,79 @@ export default function Home() {
 
                 {
 
-                    cases.map(c=>(
+                    CASES.map(c => {
 
-                        <CaseCard
+                        const outcomes = caseOutcomes(c);
+                        const total = outcomes.reduce((s, o) => s + o.chance, 0);
 
-                            key={c.id}
+                        // топ-6 наград для превью
+                        const preview = [...outcomes]
+                            .sort((a, b) => b.chance - a.chance)
+                            .slice(0, 6);
 
-                            id={c.id}
+                        return (
 
-                            title={c.name}
+                            <div className="case-block" key={c.id}>
 
-                            price={c.price}
+                                <div className="case-block-head">
 
-                            color={c.color}
+                                    <h3>{c.name}</h3>
 
-                            onOpen={()=>navigate(`/opening/${c.id}`)}
+                                    <div className="case-price-tag">
+                                        ⭐ {c.price === 0 ? "FREE" : c.price}
+                                    </div>
 
-                        />
+                                </div>
 
-                    ))
+                                {/* дропы с шансами */}
+                                <div className="drop-list">
+
+                                    {preview.map(o => (
+
+                                        <div className="drop-item" key={o.card.id}>
+
+                                            <img src={o.card.image} alt={o.card.name} />
+
+                                            <div className="drop-info">
+
+                                                <span className="drop-name">{o.card.name}</span>
+
+                                                <span className={`drop-rarity r-${o.card.rarity.toLowerCase()}`}>
+                                                    {o.card.rarity}
+                                                </span>
+
+                                            </div>
+
+                                            <div className="drop-percent">
+                                                {((o.chance / total) * 100).toFixed(1)}%
+                                            </div>
+
+                                        </div>
+
+                                    ))}
+
+                                </div>
+
+                                {outcomes.length > preview.length && (
+
+                                    <p className="more-note">
+                                        + ещё {outcomes.length - preview.length} вариантов наград
+                                    </p>
+
+                                )}
+
+                                <button
+                                    className="open-case-btn"
+                                    onClick={() => navigate(`/opening?case=${c.id}`)}
+                                >
+                                    OPEN CASE
+                                </button>
+
+                            </div>
+
+                        );
+
+                    })
 
                 }
 

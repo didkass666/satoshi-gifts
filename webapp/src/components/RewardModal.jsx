@@ -1,109 +1,83 @@
 import { useGame } from "../store/game";
 import "./RewardModal.css";
 
-export default function RewardModal(){
+export default function RewardModal() {
 
-    const reward=useGame(s=>s.reward);
+    const reward = useGame(s => s.reward);
+    const sellReward = useGame(s => s.sellReward);
+    const keepReward = useGame(s => s.keepReward);
+    const clearReward = useGame(s => s.clearReward);
 
-    const sellReward=useGame(s=>s.sellReward);
+    if (!reward) return null;
 
-    const addRewardToInventory=
-    useGame(s=>s.addRewardToInventory);
+    if (reward.type === "stars") {
 
-    const clearReward=
-    useGame(s=>s.clearReward);
-
-    if(!reward)
-        return null;
-
-    if(reward.type==="stars"){
-
-        return(
+        return (
 
             <div className="reward-overlay">
 
                 <div className="reward-modal">
 
+                    <div className="reward-glow" />
+
                     <h1>⭐</h1>
 
-                    <h2>
+                    <p className="reward-label">You won</p>
 
-                        +{reward.amount}
+                    <h2>+{reward.amount} Stars</h2>
 
-                    </h2>
-
-                    <button
-
-                    onClick={clearReward}
-
-                    >
-
+                    <button onClick={clearReward}>
                         Continue
-
                     </button>
 
                 </div>
 
             </div>
 
-        )
+        );
 
     }
 
-    const gift=reward.gift;
+    const gift = reward.gift;
 
-    return(
+    return (
 
         <div className="reward-overlay">
 
             <div className="reward-modal">
 
-                <img
-                src={gift.image}
-                />
+                <div className="reward-glow" />
 
-                <h2>
+                <img src={gift.image} alt={gift.name} />
 
-                    {gift.name}
+                <p className="reward-label">You won</p>
 
-                </h2>
+                <h2>{gift.name}</h2>
 
-                <p>
-
+                <span className={`reward-rarity r-${(gift.rarity || "").toLowerCase()}`}>
                     {gift.rarity}
+                </span>
 
-                </p>
+                <h3>⭐ {gift.sellPrice}</h3>
 
-                <h3>
+                <div className="reward-actions">
 
-                    ⭐ {gift.sellPrice}
+                    <button className="btn-sell" onClick={sellReward}>
+                        Sell ⭐ {gift.sellPrice}
+                    </button>
 
-                </h3>
+                    <button className="btn-keep" onClick={keepReward}>
+                        Keep in Inventory
+                    </button>
 
-                <button
+                </div>
 
-                onClick={sellReward}
-
-                >
-
-                    Sell
-
-                </button>
-
-                <button
-
-                onClick={addRewardToInventory}
-
-                >
-
-                    Inventory
-
-                </button>
+                <p className="reward-hint">Подарок уже в инвентаре — «Keep» оставит его там</p>
 
             </div>
 
         </div>
 
-    )
+    );
 
 }

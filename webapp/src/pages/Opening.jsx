@@ -33,14 +33,36 @@ export default function Opening() {
     const [drop, setDrop] = useState(null);
     const spinKey = useRef(0);
 
+    // уникальный id текущего дропа — защита от двойной выдачи / пропуска награды
+    const dropIdRef = useRef(null);
+    const settledRef = useRef(false);
+    const finishGuardRef = useRef(null);
+
     // Все возможные исходы кейса: карточки для ленты + шансы
     const outcomes = useMemo(() => caseOutcomes(caseData), [caseId]);
 
     const cards = outcomes.map(o => o.card);
 
     useEffect(() => {
-        return () => setPhase("idle");
+        return () => {
+            setPhase("idle");
+            if (finishGuardRef.current) clearTimeout(finishGuardRef.current);
+        };
     }, [caseId]);
+
+    // Страховка: если onFinish почему-то не пришёл от рулетки,
+    // всё равно выдать награду по истечении времени вращения.
+    useEffect(() => {
+        if (phase !== "spinning" || !drop) return;
+
+        finishGuardRef.current = setTimeout(() => {
+            finishSpin();
+        }, 6000 + 800);
+
+        return () => {
+            if (finishGuardRef.current) clearTimeout(finishGuardRef.current);
+        };
+    }, [phase, drop]);
 
     function openCase() {
 
@@ -58,15 +80,21 @@ export default function Opening() {
         }
 
         spinKey.current += 1;
+        dropIdRef.current = `${Date.now()}-${spinKey.current}`;
+        settledRef.current = false;
         setDrop(d);
         setPhase("spinning");
     }
 
-    function onSpinFinish() {
+    function finishSpin() {
 
+        // идемпотентно: сработает ровно один раз на дроп
+        if (settledRef.current) return;
         if (!drop) return;
 
-        settleDrop(drop);
+        settledRef.current = true;
+
+        settleDrop(drop, dropIdRef.current);
         setPhase("done");
     }
 
@@ -87,7 +115,7 @@ export default function Opening() {
                 gifts={cards}
                 winner={phase === "spinning" || phase === "done" ? drop.card : null}
                 duration={6000}
-                onFinish={onSpinFinish}
+                onFinish={finishSpin}
             />
 
             <button

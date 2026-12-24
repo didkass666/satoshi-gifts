@@ -16,6 +16,12 @@ export default function Roulette({
   const [spinning, setSpinning] = useState(false);
   const started = useRef(false);
   const containerRef = useRef(null);
+  const onFinishRef = useRef(onFinish);
+
+  // всегда актуальный колбэк (не зависим от пересоздания эффектов)
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+  });
 
   const strip = useMemo(() => {
     const arr = [];
@@ -26,6 +32,13 @@ export default function Roulette({
 
     return arr;
   }, [gifts]);
+
+  useEffect(() => {
+    // новый спин: победитель появился — сбрасываем флаг
+    if (winner && strip.length > 0) {
+      started.current = false;
+    }
+  }, [winner?.id, strip]);
 
   useEffect(() => {
     if (!winner || strip.length === 0) return;
@@ -79,7 +92,7 @@ export default function Roulette({
     // onFinish срабатывает только после полной остановки ленты
     const timer = setTimeout(() => {
       setSpinning(false);
-      onFinish?.();
+      onFinishRef.current?.();
     }, duration + 120);
 
     return () => clearTimeout(timer);

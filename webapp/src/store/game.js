@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import { gifts } from "../data/gifts";
 import { getCase, randomReward } from "../data/cases";
 
@@ -46,7 +47,11 @@ export function caseOutcomes(caseData) {
   return out;
 }
 
-export const useGame = create((set, get) => ({
+export const useGame = create(
+  persist(
+    (set, get) => ({
+
+  _settledIds: [],
 
   balance: 500,
 
@@ -94,14 +99,19 @@ export const useGame = create((set, get) => ({
 
   },
 
-  // Списываем цену (уже сделано при запуске) и выдаём награду ПОСЛЕ остановки ленты
-  settleDrop(drop) {
+  // Списываем цену (уже сделано при запуске) и выдаём награду ПОСЛЕ остановки ленты.
+  // Идемпотентно: повторный вызов с тем же dropId ничего не добавит.
+  settleDrop(drop, dropId) {
 
     if (!drop) return false;
+
+    if (dropId && get()._settledIds.includes(dropId)) return true;
 
     if (drop.type === "stars") {
 
       set((state) => ({
+
+        _settledIds: dropId ? [...state._settledIds, dropId].slice(-50) : state._settledIds,
 
         balance: state.balance + drop.amount,
 
@@ -126,6 +136,8 @@ export const useGame = create((set, get) => ({
 
     // Подарок сразу добавляем в инвентарь — награда гарантированно выдана
     set((state) => ({
+
+      _settledIds: dropId ? [...state._settledIds, dropId].slice(-50) : state._settledIds,
 
       inventory: [...state.inventory, drop.gift],
 
@@ -244,4 +256,20 @@ export const useGame = create((set, get) => ({
 
   }
 
-}));
+    }),
+    {
+      name: "case-game-v1",
+      partialize: (state) => ({
+        balance: state.balance,
+        xp: state.xp,
+        level: state.level,
+        inventory: state.inventory,
+        opened: state.opened,
+        starsEarned: state.starsEarned,
+        inventoryValue: state.inventoryValue,
+        lastDaily: state.lastDaily,
+        _settledIds: state._settledIds,
+      }),
+    }
+  )
+);

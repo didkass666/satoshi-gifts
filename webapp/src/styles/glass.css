@@ -1,0 +1,47 @@
+.glass{
+
+background:rgba(255,255,255,.05);
+
+backdrop-filter:blur(16px);
+
+border:1px solid rgba(255,255,255,.08);
+
+border-radius:24px;
+
+}
+
+.glow-blue{
+
+box-shadow:0 0 30px rgba(59,130,246,.30);
+
+}
+
+.glow-purple{
+
+box-shadow:0 0 30px rgba(168,85,247,.30);
+
+}
+
+.glow-gold{
+
+box-shadow:0 0 35px rgba(250,204,21,.30);
+
+}
+
+.gradient-text{
+
+background:linear-gradient(
+
+90deg,
+
+#60A5FA,
+
+#A78BFA
+
+);
+
+-webkit-background-clip:text;
+
+-webkit-text-fill-color:transparent;
+
+}

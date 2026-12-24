@@ -1,7 +1,91 @@
-html,
-body,
-#root {
-    width:100%;
-    min-height:100%;
+:root{
+
+    --bg:#09090B;
+
+    --card:#18181B;
+
+    --card2:#27272A;
+
+    --text:#FAFAFA;
+
+    --muted:#A1A1AA;
+
+    --blue:#3B82F6;
+
+    --purple:#8B5CF6;
+
+    --green:#22C55E;
+
+    --gold:#FACC15;
+
+    --radius:22px;
+
+}
+
+*{
+
     margin:0;
+
+    padding:0;
+
+    box-sizing:border-box;
+
+}
+
+html{
+
+    background:var(--bg);
+
+}
+
+body{
+
+    background:linear-gradient(
+
+        180deg,
+
+        #0F172A,
+
+        #09090B
+
+    );
+
+    color:var(--text);
+
+    font-family:
+
+        Inter,
+
+        system-ui,
+
+        sans-serif;
+
+    min-height:100vh;
+
+}
+
+#root{
+
+    min-height:100vh;
+
+}
+
+button{
+
+    font-family:inherit;
+
+}
+
+img{
+
+    user-select:none;
+
+    pointer-events:none;
+
+}
+
+::-webkit-scrollbar{
+
+    display:none;
+
 }

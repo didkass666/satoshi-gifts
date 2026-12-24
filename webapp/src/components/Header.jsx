@@ -1,29 +1,45 @@
-import {useGame} from "../store/game";
+import { useGame } from "../store/game";
+import "./Header.css";
+import "../styles/glass.css";
 
+export default function Header() {
 
-export default function Header(){
+    const balance = useGame(s => s.balance);
 
-const stars=useGame(s=>s.stars);
+    return (
 
+        <header className="header">
 
-return(
+            <div className="header-left">
 
-<div>
+                <div className="avatar">
 
-<h1>
-Satoshi Gifts
-</h1>
+                    ₿
 
+                </div>
 
-<div className="card">
+                <div>
 
-⭐ {stars}
+                    <h2 className="gradient-text">
 
-</div>
+                    Satoshi Gifts
 
+                    </h2>
 
-</div>
+                    <span>Telegram Mini App</span>
 
-)
+                </div>
+
+            </div>
+
+            <div className="balance">
+
+                ⭐ {balance}
+
+            </div>
+
+        </header>
+
+    );
 
 }

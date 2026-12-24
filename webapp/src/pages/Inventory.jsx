@@ -1,37 +1,78 @@
-import {useGame} from "../store/game";
+import { useGame } from "../store/game";
+import Header from "../components/Header";
+import "./Inventory.css";
 
-export default function Inventory(){
+export default function Inventory() {
 
-const items=useGame(s=>s.inventory);
+    const inventory = useGame(s => s.inventory);
+    const sellGift = useGame(s => s.sellGift);
 
-return(
-<>
-<h1>
-📦 Inventory
-</h1>
+    return (
 
-{
-items.map((x,i)=>
-<div key={i}
-style={{
-padding:20,
-margin:10,
-background:"rgba(255,255,255,.12)",
-borderRadius:20
-}}
->
+        <div className="inventory-page">
 
-{x.icon} {x.name}
+            <Header />
 
-<br/>
+            <h2>Inventory</h2>
 
-{x.rarity}
+            {
+                inventory.length === 0 && (
 
-</div>
-)
-}
+                    <div className="empty">
 
-</>
-)
+                        <h3>No NFTs yet</h3>
+
+                        <p>Open your first case 🎁</p>
+
+                    </div>
+
+                )
+            }
+
+            <div className="inventory-grid">
+
+                {
+
+                    inventory.map(item => (
+
+                        <div
+                            key={item.id}
+                            className={`gift-card ${item.rarity.toLowerCase()}`}
+                        >
+
+                            <img
+                                src={item.image}
+                                alt={item.name}
+                            />
+
+                            <h3>{item.name}</h3>
+
+                            <span>{item.rarity}</span>
+
+                            <div className="price">
+
+                                ⭐ {item.sellPrice}
+
+                            </div>
+
+                            <button
+                                onClick={() => sellGift(item.id)}
+                            >
+
+                                SELL
+
+                            </button>
+
+                        </div>
+
+                    ))
+
+                }
+
+            </div>
+
+        </div>
+
+    );
 
 }

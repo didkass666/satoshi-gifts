@@ -1,54 +1,74 @@
-import {NavLink} from "react-router-dom";
-import {Home,Gift,Box,User} from "lucide-react";
+import { NavLink } from "react-router-dom";
+import {
+    House,
+    Gift,
+    Package,
+    User
+} from "lucide-react";
 
+import "./BottomNav.css";
 
-const links=[
-["/",Home],
-["/cases",Gift],
-["/inventory",Box],
-["/profile",User]
-];
+export default function BottomNav() {
 
+    return (
 
-export default function BottomNav(){
+        <nav className="bottom-nav">
 
-return(
+            <NavLink
+                to="/"
+                end
+                className={({isActive}) =>
+                    isActive ? "item active" : "item"
+                }
+            >
 
-<nav
-style={{
-position:"fixed",
-bottom:20,
-left:"50%",
-transform:"translateX(-50%)",
-display:"flex",
-gap:25,
-background:"rgba(255,255,255,.1)",
-backdropFilter:"blur(20px)",
-padding:"14px 22px",
-borderRadius:30
-}}
->
+                <House size={22}/>
 
-{
-links.map(([url,Icon])=>(
+                <span>Home</span>
 
-<NavLink
-key={url}
-to={url}
-style={{
-color:"white"
-}}
->
+            </NavLink>
 
-<Icon/>
+            <NavLink
+                to="/cases"
+                className={({isActive}) =>
+                    isActive ? "item active" : "item"
+                }
+            >
 
-</NavLink>
+                <Gift size={22}/>
 
-))
-}
+                <span>Cases</span>
 
-</nav>
+            </NavLink>
 
-)
+            <NavLink
+                to="/inventory"
+                className={({isActive}) =>
+                    isActive ? "item active" : "item"
+                }
+            >
+
+                <Package size={22}/>
+
+                <span>Items</span>
+
+            </NavLink>
+
+            <NavLink
+                to="/profile"
+                className={({isActive}) =>
+                    isActive ? "item active" : "item"
+                }
+            >
+
+                <User size={22}/>
+
+                <span>Profile</span>
+
+            </NavLink>
+
+        </nav>
+
+    );
 
 }

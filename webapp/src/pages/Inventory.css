@@ -1,0 +1,107 @@
+.inventory-page{
+
+padding:24px;
+padding-bottom:120px;
+color:white;
+
+}
+
+.inventory-grid{
+
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+gap:18px;
+
+}
+
+.empty{
+
+margin-top:60px;
+text-align:center;
+opacity:.7;
+
+}
+
+.gift-card{
+
+background:#1f2937;
+border-radius:24px;
+padding:18px;
+text-align:center;
+border:1px solid rgba(255,255,255,.08);
+transition:.25s;
+
+}
+
+.gift-card:hover{
+
+transform:translateY(-5px);
+
+}
+
+.gift-card img{
+
+width:90px;
+height:90px;
+object-fit:contain;
+margin:auto;
+display:block;
+
+}
+
+.gift-card h3{
+
+margin:12px 0 6px;
+
+}
+
+.gift-card span{
+
+color:#9ca3af;
+
+}
+
+.price{
+
+margin:14px 0;
+font-weight:bold;
+font-size:20px;
+
+}
+
+.gift-card button{
+
+width:100%;
+border:none;
+padding:12px;
+border-radius:14px;
+background:#2563eb;
+color:white;
+cursor:pointer;
+font-weight:700;
+
+}
+
+.common{
+
+box-shadow:0 0 12px rgba(120,120,120,.35);
+
+}
+
+.rare{
+
+box-shadow:0 0 18px rgba(59,130,246,.45);
+
+}
+
+.epic{
+
+box-shadow:0 0 22px rgba(168,85,247,.45);
+
+}
+
+.legendary{
+
+box-shadow:0 0 30px rgba(245,158,11,.55);
+
+}

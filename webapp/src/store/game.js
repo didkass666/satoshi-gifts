@@ -12,6 +12,40 @@ function randomGiftByRarity(rarity) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+// Псевдо-карточка "звёзды" для отображения в ленте рулетки.
+// Выпадает честно: лента останавливается именно на ней.
+export function starsCard(amount) {
+  return {
+    id: `stars-${amount}`,
+    name: `${amount} Stars`,
+    image: new URL("../assets/gifts/star.png", import.meta.url).href,
+    rarity: "Stars",
+    sellPrice: amount,
+    isStars: true,
+  };
+}
+
+// Все возможные исходы кейса (для ленты + описания шансов)
+export function caseOutcomes(caseData) {
+  const out = [];
+
+  for (const r of caseData.rewards) {
+    if (r.type === "stars") {
+      out.push({ card: starsCard(r.amount), chance: r.chance });
+    } else {
+      // для редкостей показываем по одному representative-предмету в ленте
+      const pool = gifts.filter(
+        (g) => g.rarity.toLowerCase() === r.type.toLowerCase()
+      );
+      pool.forEach((g) =>
+        out.push({ card: g, chance: r.chance / (pool.length || 1) })
+      );
+    }
+  }
+
+  return out;
+}
+
 export const useGame = create((set, get) => ({
 
   balance: 500,
@@ -32,41 +66,62 @@ export const useGame = create((set, get) => ({
 
   reward: null,
 
-  openCase(id) {
+  // Детерминированный дроп: сначала считаем ЧТО выпало,
+  // и именно это показывает рулетка.
+  rollDrop(id) {
 
     const box = getCase(id);
 
-    if (!box) return false;
+    if (!box) return null;
 
-    if (box.price > get().balance)
-      return false;
-
-    if (box.price > 0) {
-
-      set((state) => ({
-        balance: state.balance - box.price
-      }));
-
-    }
+    if (box.price > get().balance) return null;
 
     const reward = randomReward(box);
 
-    if (!reward) return false;
+    if (!reward) return null;
 
-    // Выпали звезды
+    let winner;
+
     if (reward.type === "stars") {
+      winner = { type: "stars", amount: reward.amount, card: starsCard(reward.amount) };
+    } else {
+      const gift = randomGiftByRarity(reward.type);
+      if (!gift) return null;
+      winner = { type: "gift", gift, card: gift };
+    }
+
+    return { caseId: id, price: box.price, ...winner };
+
+  },
+
+  // Списываем цену и выдаём награду ПОСЛЕ остановки ленты
+  settleDrop(drop) {
+
+    if (!drop) return false;
+
+    const box = getCase(drop.caseId);
+
+    if (box && box.price > 0) {
+      set((state) => ({
+        balance: state.balance - box.price
+      }));
+    }
+
+    if (drop.type === "stars") {
 
       set((state) => ({
 
-        balance: state.balance + reward.amount,
+        balance: state.balance + drop.amount,
 
-        starsEarned: state.starsEarned + reward.amount,
+        starsEarned: state.starsEarned + drop.amount,
 
         opened: state.opened + 1,
 
+        xp: state.xp + 20,
+
         reward: {
           type: "stars",
-          amount: reward.amount
+          amount: drop.amount
         }
 
       }));
@@ -75,23 +130,30 @@ export const useGame = create((set, get) => ({
 
     }
 
-    // Выпал NFT
-    const gift = randomGiftByRarity(reward.type);
-
-    if (!gift) return false;
-
     set((state) => ({
 
       opened: state.opened + 1,
 
+      xp: state.xp + 30,
+
       reward: {
         type: "gift",
-        gift
+        gift: drop.gift
       }
 
     }));
 
     return true;
+
+  },
+
+  openCase(id) {
+
+    const drop = get().rollDrop(id);
+
+    if (!drop) return false;
+
+    return get().settleDrop(drop);
 
   },
 

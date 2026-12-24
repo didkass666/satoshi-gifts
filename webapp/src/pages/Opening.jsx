@@ -1,133 +1,180 @@
-import {motion} from "framer-motion";
-import {useEffect,useState} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useGame, caseOutcomes } from "../store/game";
+import { getCase } from "../data/cases";
+import Roulette from "../components/Roulette";
+import RewardModal from "../components/RewardModal";
+import "./Opening.css";
 
+export default function Opening() {
 
-const gifts=[
-"🎁",
-"🧸",
-"⭐",
-"💎",
-"🎀",
-"🐻",
-"👑"
-];
+    const navigate = useNavigate();
 
+    const balance = useGame(s => s.balance);
+    const rollDrop = useGame(s => s.rollDrop);
+    const settleDrop = useGame(s => s.settleDrop);
 
-export default function Opening(){
+    // какой кейс открыаем — из query (?case=id), по умолчанию первый
+    const params = new URLSearchParams(window.location.search);
 
-const [done,setDone]=useState(false);
+    let caseId = params.get("case");
 
+    if (!caseId) {
+        // поддержка старого формата /opening/:id
+        const seg = window.location.pathname.split("/").filter(Boolean);
+        if (seg[0] === "opening" && seg[1]) caseId = seg[1];
+    }
 
-useEffect(()=>{
+    caseId = caseId || "daily";
+    const caseData = getCase(caseId) || getCase("daily");
 
-setTimeout(()=>{
+    const [phase, setPhase] = useState("idle"); // idle | spinning | done
+    const [drop, setDrop] = useState(null);
+    const spinKey = useRef(0);
 
-setDone(true);
+    // Все возможные исходы кейса: карточки для ленты + шансы
+    const outcomes = useMemo(() => caseOutcomes(caseData), [caseId]);
 
-},3500);
+    const cards = outcomes.map(o => o.card);
 
+    useEffect(() => {
+        return () => setPhase("idle");
+    }, [caseId]);
 
-},[]);
+    function openCase() {
 
+        if (phase === "spinning") return;
 
+        if (caseData.price > balance) return;
 
-return(
+        const d = rollDrop(caseData.id);
 
-<div style={{
-textAlign:"center",
-overflow:"hidden"
-}}>
+        if (!d) return;
 
+        spinKey.current += 1;
+        setDrop(d);
+        setPhase("spinning");
+    }
 
-<h1>
-🎁 Opening Case
-</h1>
+    function onSpinFinish() {
 
+        if (!drop) return;
 
-<div
-style={{
-position:"relative",
-height:100,
-overflow:"hidden",
-borderRadius:30,
-background:"rgba(255,255,255,.1)"
-}}
->
+        settleDrop(drop);
+        setPhase("done");
+    }
 
+    const totalChance = outcomes.reduce((s, o) => s + o.chance, 0);
 
-<motion.div
+    return (
 
-initial={{
-x:0
-}}
+        <div className="opening">
 
-animate={{
-x:-900
-}}
+            <button className="back" onClick={() => navigate("/")}>
+                ← Назад
+            </button>
 
-transition={{
-duration:3.5,
-ease:"easeOut"
-}}
+            {/* ===== ОПИСАНИЕ КЕЙСА ===== */}
 
-style={{
+            <div className="case-info card">
 
-display:"flex",
-gap:30,
-fontSize:60,
-padding:20,
-width:2000
+                <div className="case-info-head">
 
-}}
+                    <h1>{caseData.name}</h1>
 
->
+                    <div className="case-price">
+                        ⭐ {caseData.price === 0 ? "FREE" : caseData.price}
+                    </div>
 
+                </div>
 
-{
-Array(5)
-.fill(gifts)
-.flat()
-.map((g,i)=>(
+                <p className="case-desc">
 
-<div key={i}>
-{g}
-</div>
+                    Внутри {outcomes.length} вариантов наград.
+                    Сначала выпадает предмет — лента рулетки останавливается
+                    именно на нём, затем награда начисляется.
 
-))
-}
+                </p>
 
+            </div>
 
-</motion.div>
+            {/* ===== ЧТО ПАДАЕТ + ШАНСЫ ===== */}
 
+            <h2 className="section-title">Что падает и шансы</h2>
 
-<div style={{
-position:"absolute",
-left:"50%",
-top:0,
-height:"100%",
-width:3,
-background:"white"
-}}/>
+            <div className="drops card">
 
+                {outcomes.map(o => (
 
-</div>
+                    <div className="drop-row" key={o.card.id}>
 
+                        <img src={o.card.image} alt={o.card.name} />
 
-{
+                        <div className="drop-meta">
 
-done &&
+                            <span className="drop-name">{o.card.name}</span>
 
-<h2>
+                            <span className={`drop-rarity r-${o.card.rarity.toLowerCase()}`}>
+                                {o.card.rarity}
+                            </span>
 
-💎 YOU WON
+                        </div>
 
-</h2>
+                        <div className="drop-right">
 
-}
+                            <div className="drop-value">⭐ {o.card.sellPrice}</div>
 
+                            <div className="chance-bar">
+                                <div
+                                    className="chance-fill"
+                                    style={{ width: `${(o.chance / totalChance) * 100}%` }}
+                                />
+                            </div>
 
-</div>
+                            <div className="drop-chance">
+                                {((o.chance / totalChance) * 100).toFixed(1)}%
+                            </div>
 
-)
+                        </div>
+
+                    </div>
+
+                ))}
+
+            </div>
+
+            {/* ===== РУЛЕТКА ===== */}
+
+            <h2 className="section-title">Рулетка</h2>
+
+            <Roulette
+                key={spinKey.current}
+                gifts={cards}
+                winner={phase === "spinning" || phase === "done" ? drop.card : null}
+                duration={6000}
+                onFinish={onSpinFinish}
+            />
+
+            <button
+                className={`open-btn ${phase === "spinning" ? "disabled" : ""}`}
+                onClick={openCase}
+                disabled={phase === "spinning" || caseData.price > balance}
+            >
+                {
+                    phase === "spinning"
+                        ? "Открываем..."
+                        : caseData.price > balance
+                            ? "Недостаточно ⭐"
+                            : `OPEN CASE — ${caseData.price === 0 ? "FREE" : "⭐ " + caseData.price}`
+                }
+            </button>
+
+            {/* ===== МОДАЛКА НАГРАДЫ ===== */}
+
+            <RewardModal />
+
+        </div>
+
+    );
 
 }

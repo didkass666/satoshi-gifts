@@ -1,140 +1,35 @@
-// webapp/src/data/cases.js
+import { useNavigate } from "react-router-dom";
+import { CASES } from "../data/cases";
+import { caseOutcomes } from "../store/game";
 
-export const CASES = [
+export default function Cases(){
 
-{
-    id: "daily",
-    name: "Daily Case",
-    price: 0,
-    cooldown: 86400000, // 24 часа
+const navigate = useNavigate();
 
-    rewards: [
+return(
 
-        { type:"stars", amount:25, chance:30 },
-        { type:"stars", amount:50, chance:20 },
-        { type:"stars", amount:75, chance:10 },
+<div style={{padding:24,color:"white"}}>
 
-        { type:"common", chance:35 },
-        { type:"rare", chance:5 }
+<h1>Cases</h1>
 
-    ]
-},
+{CASES.map(c=>(
 
-{
-    id:"basic",
-    name:"Basic Case",
-    price:50,
+<div key={c.id} className="card" style={{marginBottom:16}}>
 
-    rewards:[
+<h2>{c.name}</h2>
 
-        {type:"stars",amount:25,chance:20},
-        {type:"stars",amount:50,chance:15},
-        {type:"stars",amount:75,chance:10},
-        {type:"stars",amount:100,chance:5},
+<p>⭐ {c.price === 0 ? "FREE" : c.price}</p>
 
-        {type:"common",chance:40},
-        {type:"rare",chance:10}
+<button onClick={()=>navigate(`/opening?case=${c.id}`)}>
+Open
+</button>
 
-    ]
-},
+</div>
 
-{
-    id:"rare",
-    name:"Rare Case",
-    price:150,
+))}
 
-    rewards:[
+</div>
 
-        {type:"stars",amount:100,chance:15},
-        {type:"stars",amount:150,chance:10},
-        {type:"stars",amount:250,chance:10},
-
-        {type:"common",chance:25},
-        {type:"rare",chance:30},
-        {type:"epic",chance:10}
-
-    ]
-},
-
-{
-    id:"epic",
-    name:"Epic Case",
-    price:200,
-
-    rewards:[
-
-        {type:"stars",amount:150,chance:15},
-        {type:"stars",amount:300,chance:10},
-        {type:"stars",amount:500,chance:5},
-
-        {type:"rare",chance:40},
-        {type:"epic",chance:25},
-        {type:"legendary",chance:5}
-
-    ]
-},
-
-{
-    id:"premium",
-    name:"Premium Case",
-    price:400,
-
-    rewards:[
-
-        {type:"stars",amount:250,chance:10},
-        {type:"stars",amount:500,chance:10},
-        {type:"stars",amount:1000,chance:5},
-
-        {type:"rare",chance:30},
-        {type:"epic",chance:35},
-        {type:"legendary",chance:10}
-
-    ]
-},
-
-{
-    id:"collector",
-    name:"Collector Case",
-    price:600,
-
-    rewards:[
-
-        {type:"common",chance:55},
-        {type:"rare",chance:25},
-        {type:"epic",chance:15},
-        {type:"legendary",chance:5}
-
-    ]
-}
-
-];
-export function randomReward(caseData){
-
-    const total = caseData.rewards.reduce(
-        (sum,item)=>sum+item.chance,
-        0
-    );
-
-    let roll = Math.random()*total;
-
-    for(const reward of caseData.rewards){
-
-        roll -= reward.chance;
-
-        if(roll<=0){
-
-            return reward;
-
-        }
-
-    }
-
-    return caseData.rewards[0];
-
-}
-
-export function getCase(id){
-
-    return CASES.find(c=>c.id===id);
+);
 
 }

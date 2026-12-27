@@ -1,46 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Zap, Plus, X, Upload, TrendingDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Zap, X } from "lucide-react";
 import { gifts } from "../data/gifts";
 import { useGame } from "../store/game";
 import RewardModal from "../components/RewardModal";
 import Sparkles from "../components/Sparkles";
-import { haptic } from "../utils/telegram";
+import { haptic, showPopup } from "../utils/telegram";
 import "./Upgrade.css";
 
 const RARITY_ORDER = ["Common", "Rare", "Epic", "Legendary"];
 
-// загрузка картинки своего подарка (файл или ссылка) + ресайз в dataURL
-function loadImageFile(fileOrUrl) {
+// картинка брошенного файла -> dataURL (не попадает в облачный сейв из-за лимита размера)
+function loadImageFile(file) {
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      try {
-        const size = 256;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        const s = Math.min(size / img.width, size / img.height);
-        const w = img.width * s;
-        const h = img.height * s;
-        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-        resolve(canvas.toDataURL("image/png"));
-      } catch (e) {
-        // canvas tainted (чужая ссылка без CORS) — используем как есть
-        resolve(fileOrUrl instanceof String ? null : img.src || null);
-      }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img.src);
+      img.onerror = () => reject(new Error("bad image"));
+      img.src = reader.result;
     };
-    img.onerror = () => reject(new Error("Не удалось загрузить картинку"));
-
-    if (typeof fileOrUrl === "string") {
-      img.src = fileOrUrl;
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => (img.src = reader.result);
-      reader.onerror = () => reject(new Error("Ошибка чтения файла"));
-      reader.readAsDataURL(fileOrUrl);
-    }
+    reader.onerror = () => reject(new Error("Ошибка чтения файла"));
+    reader.readAsDataURL(file);
   });
 }
 
@@ -50,10 +30,9 @@ export default function Upgrade() {
   const upgradeEV = useGame((s) => s.upgradeEV);
   const startUpgrade = useGame((s) => s.startUpgrade);
   const resolveUpgrade = useGame((s) => s.resolveUpgrade);
-  const addCustomGift = useGame((s) => s.addCustomGift);
 
-  const [donorUid, setDonorUid] = useState(null); // uid инвентаря ИЛИ "drop:<dataURL>" для брошенной вещи
-  const [dropped, setDropped] = useState(null); // { image, name } — кинутая прямо на арену вещь
+  const [donorUid, setDonorUid] = useState(null);
+  const [dropped, setDropped] = useState(null); // локальная ставка: {image,name,sellPrice,rarity}
   const [dragOver, setDragOver] = useState(false);
   const dropInputRef = useRef(null);
   const [targetId, setTargetId] = useState(null);
@@ -62,40 +41,22 @@ export default function Upgrade() {
   const [fillPct, setFillPct] = useState(0);
   const timerRef = useRef(null);
 
-  // ===== СВОЙ ПОДАРОК =====
-  const [showCustom, setShowCustom] = useState(false);
-  const [cName, setCName] = useState("");
-  const [cPrice, setCPrice] = useState("");
-  const [cRarity, setCRarity] = useState("Rare");
-  const [cImage, setCImage] = useState(null);
-  const [cImgSource, setCImgSource] = useState(""); // url
-  const [cBusy, setCBusy] = useState(false);
-  const [cError, setCError] = useState("");
-  const fileInputRef = useRef(null);
-
-  // донор: либо из инвентаря, либо «брошенная» вещь (файл/картинка)
   const donor = dropped
     ? dropped
     : inventory.find((g) => (g.uid || g.id) === donorUid) || null;
-  const target =
-    gifts.find((g) => g.id === targetId) ||
-    inventory.find((g) => (g.uid || g.id) === targetId) ||
-    null;
+  const target = gifts.find((g) => g.id === targetId) || null;
 
-  // шанс считаем из РЕАЛЬНОГО донора и цели (не из стального result)
   const chance = donor && target ? upgradeChance(donor, target) : 0;
   const ev = donor && target ? upgradeEV(donor, target) : 0;
 
-  const groupedTargets = useMemo(() => {
-    return RARITY_ORDER.map((r) => ({
-      rarity: r,
-      items: gifts.filter((g) => g.rarity.toLowerCase() === r.toLowerCase()),
-    }));
-  }, []);
+  const groupedTargets = RARITY_ORDER.map((r) => ({
+    rarity: r,
+    items: gifts.filter((g) => g.rarity.toLowerCase() === r.toLowerCase()),
+  }));
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  // ===== БРОСОК ВЕЩИ НА АРЕНУ (drag&drop / выбор файла) =====
+  // ===== БРОСОК ВЕЩИ НА АРЕНУ (drag&drop файла или клик — выбор) =====
   async function acceptDrop(files) {
     const file = files?.[0];
     if (!file || !file.type?.startsWith("image/")) return;
@@ -104,33 +65,70 @@ export default function Upgrade() {
       const image = await loadImageFile(file);
       const price = Math.max(
         1,
-        parseInt(window.prompt(`⭐ Стоимость вещи "${file.name}" в звёздах?`, "300"), 10) || 300
+        parseInt(
+          window.prompt(`⭐ Стоимость вещи "${file.name}" в звёздах?`, "300"),
+          10
+        ) || 300
       );
-      const card = addCustomGift({ name: file.name.replace(/\.[^.]+$/, "") || "Твоя вещь", image, sellPrice: price, rarity: "Rare" });
-      if (card) {
-        setDropped(card);
-        setDonorUid(null);
-        haptic("medium");
-      }
+      setDropped({
+        id: `drop-${Date.now()}`,
+        uid: `drop-${Date.now()}`,
+        name: file.name.replace(/\.[^.]+$/, "") || "Твоя вещь",
+        image,
+        sellPrice: price,
+        rarity: "Rare",
+        localOnly: true, // НЕ добавляем в инвентарь — это только ставка
+      });
+      setDonorUid(null);
+      haptic("medium");
     } catch (e) {}
   }
 
   function start() {
     if (!donor || !target || phase === "spinning") return;
-    if ((donor.uid || donor.id) === (target.uid || target.id)) return;
 
+    // брошенная картинка — просто ставка, списываем её ЦЕНОЙ из баланса
+    if (donor.localOnly) {
+      if (donor.sellPrice > useGame.getState().balance) {
+        showPopup("Недостаточно ⭐", `Ставка стоит ${donor.sellPrice} ⭐, а у тебя ${useGame.getState().balance}.`);
+        return;
+      }
+      useGame.getState().addBalance(-donor.sellPrice);
+      const res = {
+        donor,
+        chance,
+        won: Math.random() * 100 < chance,
+        target,
+        paidStars: donor.sellPrice,
+      };
+      useGame.setState((s) => ({
+        upgradesTried: (s.upgradesTried || 0) + 1,
+        upgradesWon: (s.upgradesWon || 0) + (res.won ? 1 : 0),
+        xp: s.xp + 10,
+      }));
+      runAnim(res);
+      return;
+    }
+
+    // обычный донор из инвентаря
     const res = startUpgrade(donor.uid || donor.id, target);
     if (!res) return;
+    runAnim(res);
+  }
 
+  function runAnim(res) {
     haptic("medium");
     setResult(res);
     setPhase("spinning");
-
-    // анимация заполнения шкалы шанса
     requestAnimationFrame(() => setFillPct(res.chance));
 
-    const finishAt = setTimeout(() => {
-      resolveUpgrade(res);
+    timerRef.current = setTimeout(() => {
+      if (res.paidStars != null && res.won) {
+        // выигрыш ставки картинкой: получаем цель в инвентарь
+        resolveUpgrade(res);
+      } else if (res.paidStars == null) {
+        resolveUpgrade(res);
+      }
       haptic(res.won ? "success" : "error");
       setPhase("done");
       setDonorUid(null);
@@ -142,67 +140,6 @@ export default function Upgrade() {
         setResult(null);
       }, 600);
     }, 3200);
-
-    timerRef.current = finishAt;
-  }
-
-  async function pickFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      setCError("Картинка больше 4 МБ");
-      return;
-    }
-    setCBusy(true);
-    try {
-      const url = await loadImageFile(file);
-      setCImage(url);
-      setCError("");
-    } catch (err) {
-      setCError(err.message);
-    }
-    setCBusy(false);
-  }
-
-  async function pickUrl() {
-    if (!cImgSource.trim()) return;
-    setCBusy(true);
-    try {
-      const url = await loadImageFile(cImgSource.trim());
-      setCImage(url || cImgSource.trim());
-      setCError("");
-    } catch (err) {
-      setCError("Не удалось загрузить картинку по ссылке");
-    }
-    setCBusy(false);
-  }
-
-  function saveCustom() {
-    const price = parseInt(cPrice, 10);
-    if (!cName.trim()) {
-      setCError("Введи название подарка");
-      return;
-    }
-    if (!price || price < 1) {
-      setCError("Укажи стоимость в ⭐ (от 1)");
-      return;
-    }
-    const card = addCustomGift({
-      name: cName,
-      image: cImage,
-      sellPrice: price,
-      rarity: cRarity,
-    });
-    if (card) {
-      haptic("light");
-      setShowCustom(false);
-      setCName("");
-      setCPrice("");
-      setCImage(null);
-      setCImgSource("");
-      setCError("");
-      setDonorUid(card.uid); // сразу ставим его донором
-    }
   }
 
   return (
@@ -210,12 +147,12 @@ export default function Upgrade() {
       <div className="up-hero">
         <h1 className="gradient-text">Upgrader</h1>
         <p className="up-sub">
-          Поставь подарок из инвентаря (или добавь свой) и попробуй апгрейднуть
-          его до более дорогого. Шанс зависит от разницы цен!
+          Поставь подарок из инвентаря и попробуй апгрейднуть его до более
+          дорогого. Шанс зависит от разницы цен!
         </p>
       </div>
 
-      {/* ===== АРЕНА (можно КИДАТЬ вещи: drag&drop файла или клик — выбор) ===== */}
+      {/* ===== АРЕНА (можно КИДАТЬ картинки-ставки: drag&drop / клик) ===== */}
       <div className="up-arena card">
         <div
           className={`up-slot ${donor ? "filled" : ""} ${dragOver ? "over" : ""}`}
@@ -277,11 +214,7 @@ export default function Upgrade() {
         <div className={`up-slot target ${target ? "filled" : ""}`}>
           {target ? (
             <>
-              {target.image ? (
-                <img src={target.image} alt={target.name} />
-              ) : (
-                <span className="up-slot-emoji">{target.emoji || "🎯"}</span>
-              )}
+              <img src={target.image} alt={target.name} />
               <span className="up-slot-name">{target.name}</span>
               <span className="up-slot-price">⭐ {target.sellPrice}</span>
             </>
@@ -319,7 +252,6 @@ export default function Upgrade() {
         </div>
         {donor && target && (
           <div className="up-ev">
-            <TrendingDown size={13} />
             <span>
               Ожидаемый результат:{" "}
               <b className={ev >= 0 ? "good" : "bad"}>
@@ -377,18 +309,11 @@ export default function Upgrade() {
       <div className="up-donors card">
         <div className="up-donors-head">
           <h3>Инвентарь — что поставить</h3>
-          <button
-            className="up-add-btn"
-            onClick={() => setShowCustom(true)}
-            disabled={phase !== "idle"}
-          >
-            <Plus size={15} /> Свой подарок
-          </button>
         </div>
         {inventory.length === 0 ? (
           <p className="up-empty">
-            Инвентарь пуст. Открой кейсы на вкладке Cases 🎁 или добавь свой
-            подарок кнопкой выше.
+            Инвентарь пуст. Открой кейсы на вкладке Cases 🎁 или кинь картинку
+            вещи прямо на арену сверху.
           </p>
         ) : (
           <div className="up-items">
@@ -399,6 +324,7 @@ export default function Upgrade() {
                 disabled={phase !== "idle"}
                 onClick={() => {
                   haptic("selection");
+                  setDropped(null);
                   setDonorUid(g.uid || g.id);
                 }}
               >
@@ -414,107 +340,6 @@ export default function Upgrade() {
           </div>
         )}
       </div>
-
-      {/* ===== МОДАЛКА СВОЕГО ПОДАРКА ===== */}
-      {showCustom && (
-        <div
-          className="up-custom-overlay"
-          onClick={(e) =>
-            e.target === e.currentTarget && setShowCustom(false)
-          }
-        >
-          <div className="up-custom-modal card">
-            <div className="up-custom-head">
-              <h3>🎁 Свой подарок в апгрейд</h3>
-              <button className="up-custom-close" onClick={() => setShowCustom(false)}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <label className="up-field">
-              <span>Название</span>
-              <input
-                value={cName}
-                onChange={(e) => setCName(e.target.value)}
-                placeholder="Например: Plush Pepe"
-                maxLength={32}
-              />
-            </label>
-
-            <label className="up-field">
-              <span>Стоимость (⭐)</span>
-              <input
-                type="number"
-                min="1"
-                max="50000"
-                value={cPrice}
-                onChange={(e) => setCPrice(e.target.value)}
-                placeholder="500"
-              />
-            </label>
-
-            <div className="up-field">
-              <span>Редкость</span>
-              <div className="up-rarities">
-                {["Common", "Rare", "Epic", "Legendary"].map((r) => (
-                  <button
-                    key={r}
-                    className={`up-rarity r-${r.toLowerCase()} ${cRarity === r ? "sel" : ""}`}
-                    onClick={() => setCRarity(r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="up-field">
-              <span>Картинка (необязательно)</span>
-              <div className="up-img-row">
-                <div className="up-img-preview" onClick={() => fileInputRef.current?.click()}>
-                  {cBusy ? (
-                    <span className="up-img-loading">…</span>
-                  ) : cImage ? (
-                    <img src={cImage} alt="" />
-                  ) : (
-                    <>
-                      <Upload size={20} />
-                      <small>загрузить</small>
-                    </>
-                  )}
-                </div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={pickFile}
-                />
-                <div className="up-img-url">
-                  <input
-                    value={cImgSource}
-                    onChange={(e) => setCImgSource(e.target.value)}
-                    placeholder="или вставь ссылку на картинку"
-                  />
-                  <button onClick={pickUrl} disabled={!cImgSource.trim() || cBusy}>
-                    ОК
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {cError && <p className="up-custom-error">{cError}</p>}
-
-            <button className="up-start" onClick={saveCustom} disabled={cBusy}>
-              ➕ Добавить в инвентарь
-            </button>
-            <p className="up-custom-note">
-              Подарок появится в инвентаре и его можно будет ставить донором в
-              апгрейд. Без картинки — используем эмодзи 🎁
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* оверлей результата */}
       {phase === "spinning" && result && (

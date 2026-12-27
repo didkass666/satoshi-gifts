@@ -111,10 +111,12 @@ export const useGame = create(
           winner = { type: "gift", gift, card: gift };
         }
 
-        runCounter += 1;
+        // УНИКАЛЬНЫЙ runId: переживает перезагрузку страницы.
+        // (обычный счётчик сбрасывался и settleDrop считал награду уже выданной)
+        const runId = Date.now() * 1000 + ++runCounter;
 
         return {
-          runId: runCounter,
+          runId,
           caseId: id,
           price: box.price,
           ...winner,
@@ -130,7 +132,9 @@ export const useGame = create(
         const box = getCase(drop.caseId);
 
         if (!box) return null;
-        if (state.pending) return null;
+        // «зависший» pending из прошлого сеанса (страницу закрыли во время
+        // прокрутки) — разблокируем, новый прогон его перезапишет
+        if (state.pending && !state.settledDrop(state.pending)) return null;
         if (box.price > state.balance) return null;
         if (box.id === "daily" && !state.dailyReady()) return null;
 
@@ -256,38 +260,6 @@ export const useGame = create(
         });
 
         return { donor, chance, won, target: targetGift };
-      },
-
-      // ===== СВОЙ ПОДАРОК В АПГРЕЙДЕРЕ =====
-      // Игрок может поставить в апгрейд ЦЕЛЮМ свой подарок из каталога Telegram:
-      // добавляем его в инвентарь по ссылке на стикер/подарок или названию.
-      addCustomGift({ name, image, sellPrice = 100, rarity = "Custom" }) {
-        const cleanName = String(name || "").trim();
-        if (!cleanName) return null;
-
-        const validRarities = ["Common", "Rare", "Epic", "Legendary"];
-        const normRarity = validRarities.find(
-          (r) => r.toLowerCase() === String(rarity).toLowerCase()
-        );
-
-        const card = {
-          id: `custom-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
-          uid: `custom-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
-          name: cleanName.slice(0, 32),
-          image: image || null, // null → покажем эмодзи-заглушку
-          emoji: "🎁",
-          rarity: normRarity || "Custom",
-          sellPrice: Math.max(1, Math.min(50000, Math.floor(sellPrice) || 100)),
-          custom: true,
-        };
-
-        set((s) => ({
-          inventory: [...s.inventory, card],
-          inventoryValue: s.inventoryValue + card.sellPrice,
-          reward: null,
-        }));
-
-        return card;
       },
 
       // Применяем результат апгрейда после остановки анимации
@@ -423,10 +395,33 @@ export const useGame = create(
 
 // ===== СИНХРОНИЗАЦИЯ С TELEGRAM CLOUD STORAGE (баланс привязан к аккаунту) =====
 
-// 1) При старте тянем прогресс из облака TG (если есть) — перекрывает локальный сейв
+// 1) При старте тянем прогресс из облака TG (если есть) — перекрывает локальный сейв.
+// ВАЖНО: применяем только если игрок ещё НЕ начал крутить рулетку,
+// иначе асинхронная загрузка затирает pending/баланс и награда не выдаётся.
 export async function syncFromTelegram() {
   const cloud = await cloudLoad();
   if (!cloud || cloud.foreignOwner) return;
+  const cur = useGame.getState();
+  if (cur.pending) return; // активный прогон кейса — не вмешиваемся
+  // если локальный сейв свежее облачного (облако не записалось при закрытии) —
+  // не откатываем прогресс, а допишем его в облако сами
+  const local = useGame.getState();
+  const cloudTime = Math.max(cloud.lastDaily || 0, 0);
+  const localNewer =
+    local.opened > cloud.opened ||
+    local.xp > cloud.xp ||
+    (local.lastDaily > 0 && local.lastDaily >= cloudTime && local.opened >= cloud.opened && local.xp >= cloud.xp && local.inventory.length >= (cloud.inventory?.length || 0));
+  if (localNewer && (local.opened > 0 || local.xp > 0)) {
+    cloudSave({
+      balance: local.balance,
+      xp: local.xp,
+      opened: local.opened,
+      starsEarned: local.starsEarned,
+      lastDaily: local.lastDaily,
+      inventory: local.inventory,
+    });
+    return;
+  }
   useGame.setState({
     balance: cloud.balance,
     xp: cloud.xp,

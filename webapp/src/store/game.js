@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { gifts } from "../data/gifts";
 import { getCase, randomReward } from "../data/cases";
+import { cloudLoad, cloudSave, cloudFlush, cloudReset } from "../utils/cloud";
 
 const XP_PER_LEVEL = 500;
 
@@ -398,6 +399,7 @@ export const useGame = create(
           pending: null,
           settledCaseRun: 0,
         });
+        cloudReset(); // чистим и облачный сейв Telegram
       },
     }),
     {
@@ -418,3 +420,52 @@ export const useGame = create(
     }
   )
 );
+
+// ===== СИНХРОНИЗАЦИЯ С TELEGRAM CLOUD STORAGE (баланс привязан к аккаунту) =====
+
+// 1) При старте тянем прогресс из облака TG (если есть) — перекрывает локальный сейв
+export async function syncFromTelegram() {
+  const cloud = await cloudLoad();
+  if (!cloud || cloud.foreignOwner) return;
+  useGame.setState({
+    balance: cloud.balance,
+    xp: cloud.xp,
+    level: levelFromXp(cloud.xp),
+    opened: cloud.opened,
+    starsEarned: cloud.starsEarned,
+    lastDaily: cloud.lastDaily,
+    inventory: cloud.inventory,
+    inventoryValue: cloud.inventoryValue,
+  });
+}
+
+// 2) Любое изменение состояния → пишем в облако (debounce внутри cloudSave)
+useGame.subscribe((s) =>
+  cloudSave({
+    balance: s.balance,
+    xp: s.xp,
+    opened: s.opened,
+    starsEarned: s.starsEarned,
+    lastDaily: s.lastDaily,
+    inventory: s.inventory,
+  })
+);
+
+// 3) При закрытии/сворачивании мини-аппа — мгновенный флеш, чтобы не потерять баланс
+if (typeof window !== "undefined") {
+  const flush = () => {
+    const s = useGame.getState();
+    cloudFlush({
+      balance: s.balance,
+      xp: s.xp,
+      opened: s.opened,
+      starsEarned: s.starsEarned,
+      lastDaily: s.lastDaily,
+      inventory: s.inventory,
+    });
+  };
+  window.addEventListener("beforeunload", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush();
+  });
+}

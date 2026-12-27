@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useGame } from "../store/game";
+import { isTelegram, tgUser, tgUserName } from "../utils/telegram";
 import "./Profile.css";
 
 const XP_PER_LEVEL = 500;
@@ -45,15 +46,15 @@ export default function Profile() {
 
                 <div className="avatar-ring">
 
-                    <div className="avatar-big">₿</div>
+                    <div className="avatar-big">{isTelegram && tgUser ? "👤" : "₿"}</div>
 
                     <span className="lvl-badge">LVL {level}</span>
 
                 </div>
 
-                <h1 className="profile-name">Satoshi Player</h1>
+                <h1 className="profile-name">{isTelegram && tgUser ? (tgUser.first_name || "Игрок") : "Satoshi Player"}</h1>
 
-                <p className="profile-tag">@satoshi_player · Telegram</p>
+                <p className="profile-tag">{tgUserName} · Telegram {isTelegram ? "· ☁️ баланс в облаке" : ""}</p>
 
                 <div className="xp-wrap">
 

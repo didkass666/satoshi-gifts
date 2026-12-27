@@ -1,0 +1,87 @@
+:root{
+
+    --bg:#09090B;
+
+    --card:#18181B;
+
+    --card2:#27272A;
+
+    --text:#FAFAFA;
+
+    --muted:#A1A1AA;
+
+    --blue:#3B82F6;
+
+    --purple:#8B5CF6;
+
+    --green:#22C55E;
+
+    --gold:#FACC15;
+
+    --radius:22px;
+
+}
+
+*{
+
+    margin:0;
+
+    padding:0;
+
+    box-sizing:border-box;
+
+}
+
+html{
+
+    background:var(--bg);
+
+}
+
+body{
+
+    background:
+        radial-gradient(900px 500px at 15% -5%, rgba(147,51,234,.28), transparent 60%),
+        radial-gradient(700px 420px at 90% 15%, rgba(192,38,211,.16), transparent 60%),
+        radial-gradient(800px 600px at 50% 110%, rgba(109,40,217,.20), transparent 65%),
+        linear-gradient(180deg, #150a2b, #0a0514 55%, #070310);
+
+    color:var(--text);
+
+    font-family:
+
+        Inter,
+
+        system-ui,
+
+        sans-serif;
+
+    min-height:100vh;
+
+}
+
+#root{
+
+    min-height:100vh;
+
+}
+
+button{
+
+    font-family:inherit;
+
+}
+
+img{
+
+    user-select:none;
+
+    pointer-events:none;
+
+}
+
+::-webkit-scrollbar{
+
+    display:none;
+
+}

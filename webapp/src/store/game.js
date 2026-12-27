@@ -1,0 +1,372 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { gifts } from "../data/gifts";
+import { getCase, randomReward } from "../data/cases";
+
+const XP_PER_LEVEL = 500;
+
+export function levelFromXp(xp) {
+  return Math.floor(Math.max(0, xp) / XP_PER_LEVEL) + 1;
+}
+
+function randomGiftByRarity(rarity) {
+  const pool = gifts.filter(
+    (g) => g.rarity.toLowerCase() === rarity.toLowerCase()
+  );
+
+  if (pool.length === 0) return null;
+
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Псевдо-карточка "звёзды" для отображения в ленте рулетки.
+// Выпадает честно: лента останавливается именно на ней.
+export function starsCard(amount) {
+  return {
+    id: `stars-${amount}`,
+    name: `${amount} Stars`,
+    image: new URL("../assets/gifts/star.png", import.meta.url).href,
+    rarity: "Stars",
+    sellPrice: amount,
+    isStars: true,
+  };
+}
+
+// Все возможные исходы кейса (для ленты + описания шансов)
+export function caseOutcomes(caseData) {
+  const out = [];
+  if (!caseData) return out;
+
+  for (const r of caseData.rewards) {
+    if (r.type === "stars") {
+      out.push({ card: starsCard(r.amount), chance: r.chance });
+    } else {
+      // для редкостей показываем все предметы этого типа в ленте
+      const pool = gifts.filter(
+        (g) => g.rarity.toLowerCase() === r.type.toLowerCase()
+      );
+      pool.forEach((g) =>
+        out.push({ card: g, chance: r.chance / (pool.length || 1) })
+      );
+    }
+  }
+
+  return out;
+}
+
+let runCounter = 0;
+
+export const useGame = create(
+  persist(
+    (set, get) => ({
+      balance: 500,
+      xp: 0,
+      level: 1,
+      inventory: [],
+      opened: 0,
+      starsEarned: 0,
+      inventoryValue: 0,
+      lastDaily: 0,
+      reward: null,
+      pending: null,        // активный незавершённый прогон кейса
+      settledCaseRun: 0,    // защита от двойного зачисления
+
+      // ===== КЕЙСЫ =====
+
+      // Проверка возможности открытия БЕЗ изменений состояния
+      canOpen(id) {
+        const box = getCase(id);
+        if (!box) return false;
+        if (box.price > get().balance) return false;
+        if (box.id === "daily" && !get().dailyReady()) return false;
+        return true;
+      },
+
+      // Детерминированный дроп: сначала считаем ЧТО выпало,
+      // и именно это показывает рулетка.
+      // ВАЖНО: этот метод ничего не меняет в сторе — только считает.
+      rollDrop(id) {
+        const state = get();
+        const box = getCase(id);
+
+        if (!box) return null;
+        if (box.price > state.balance) return null;
+        if (box.id === "daily" && !state.dailyReady()) return null;
+
+        const reward = randomReward(box);
+        if (!reward) return null;
+
+        let winner;
+
+        if (reward.type === "stars") {
+          winner = {
+            type: "stars",
+            amount: reward.amount,
+            card: starsCard(reward.amount),
+          };
+        } else {
+          const gift = randomGiftByRarity(reward.type);
+          if (!gift) return null;
+          winner = { type: "gift", gift, card: gift };
+        }
+
+        runCounter += 1;
+
+        return {
+          runId: runCounter,
+          caseId: id,
+          price: box.price,
+          ...winner,
+        };
+      },
+
+      // АТОМАРНО: списываем цену кейса + запускаем кулдаун daily.
+      // Возвращает drop, на котором должна остановиться рулетка.
+      beginOpen(drop) {
+        if (!drop) return null;
+
+        const state = get();
+        const box = getCase(drop.caseId);
+
+        if (!box) return null;
+        if (state.pending) return null;
+        if (box.price > state.balance) return null;
+        if (box.id === "daily" && !state.dailyReady()) return null;
+
+        set((s) => ({
+          balance: s.balance - box.price,
+          pending: drop,
+          lastDaily: box.id === "daily" ? Date.now() : s.lastDaily,
+        }));
+
+        return drop;
+      },
+
+      // Выдаём награду ПОСЛЕ остановки ленты.
+      // Идемпотентно: повторный вызов ничего не удвоит.
+      settleDrop(drop) {
+        const d = drop || get().pending;
+        if (!d) return false;
+
+        // уже зачислено — выходим без изменений
+        if (get().settledCaseRun >= d.runId) return true;
+        if (get().pending !== d) return false;
+
+        if (d.type === "stars") {
+          set((s) => ({
+            balance: s.balance + d.amount,
+            starsEarned: s.starsEarned + d.amount,
+            opened: s.opened + 1,
+            xp: s.xp + 20,
+            level: levelFromXp(s.xp + 20),
+            reward: { type: "stars", amount: d.amount },
+            pending: null,
+            settledCaseRun: d.runId,
+          }));
+          return true;
+        }
+
+        // Подарок сразу добавляем в инвентарь — награда гарантированно выдана
+        set((s) => ({
+          inventory: [
+            ...s.inventory,
+            {
+              ...d.gift,
+              uid: `${d.gift.id}-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
+            },
+          ],
+          inventoryValue: s.inventoryValue + d.gift.sellPrice,
+          opened: s.opened + 1,
+          xp: s.xp + 30,
+          level: levelFromXp(s.xp + 30),
+          reward: { type: "gift", gift: d.gift, settled: true },
+          pending: null,
+          settledCaseRun: d.runId,
+        }));
+        return true;
+      },
+
+      // Одиночный «честный» прогон без анимации
+      openCase(id) {
+        const drop = get().rollDrop(id);
+        if (!drop) return false;
+        const begun = get().beginOpen(drop);
+        if (!begun) return false;
+        return get().settleDrop(begun);
+      },
+
+      // Отметить, что daily-кейс открыт (кулдаун 24ч)
+      markDailyOpened() {
+        set({ lastDaily: Date.now() });
+      },
+
+      dailyReady() {
+        const box = getCase("daily");
+        const cd = box?.cooldown || 86400000;
+        return Date.now() - get().lastDaily >= cd;
+      },
+
+      // ===== UPGRADER =====
+      // Шанс успеха = (стоимость донора / стоимость цели) * 100, ограничен 5..90%
+      upgradeChance(donor, target) {
+        if (!donor || !target) return 0;
+        const raw = (donor.sellPrice / Math.max(1, target.sellPrice)) * 100;
+        return Math.max(5, Math.min(90, Math.round(raw)));
+      },
+
+      // Запуск апгрейда: списывает донора из инвентаря (по уникальному uid!),
+      // возвращает { donor, chance, won, target }.
+      startUpgrade(donorUid, targetGift) {
+        const state = get();
+        const donor = state.inventory.find(
+          (x) => (x.uid || x.id) === donorUid
+        );
+        if (!donor || !targetGift) return null;
+
+        const chance = state.upgradeChance(donor, targetGift);
+        const won = Math.random() * 100 < chance;
+
+        // Убираем донора из инвентаря сразу — ставка сделана
+        set((s) => {
+          const idx = s.inventory.findIndex(
+            (x) => (x.uid || x.id) === donorUid
+          );
+          if (idx === -1) return s;
+          const inv = [...s.inventory];
+          inv.splice(idx, 1);
+          return {
+            inventory: inv,
+            inventoryValue: s.inventoryValue - donor.sellPrice,
+            xp: s.xp + 10,
+            level: levelFromXp(s.xp + 10),
+          };
+        });
+
+        return { donor, chance, won, target: targetGift };
+      },
+
+      // Применяем результат апгрейда после остановки анимации
+      resolveUpgrade(result) {
+        if (!result) return;
+        if (result.won) {
+          set((s) => ({
+            inventory: [
+              ...s.inventory,
+              {
+                ...result.target,
+                uid: `${result.target.id}-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
+              },
+            ],
+            inventoryValue: s.inventoryValue + result.target.sellPrice,
+            reward: {
+              type: "gift",
+              gift: result.target,
+              settled: true,
+              upgraded: true,
+            },
+          }));
+        } else {
+          set({ reward: null });
+        }
+      },
+
+      // Оставить подарок в инвентаре (он уже там после settleDrop)
+      keepReward() {
+        set({ reward: null });
+      },
+
+      // Продать только что выпавший подарок: убираем из инвентаря, начисляем звёзды
+      sellReward() {
+        const reward = get().reward;
+        if (!reward || reward.type !== "gift") return;
+
+        const gift = reward.gift;
+
+        set((state) => {
+          const idx = state.inventory.findLastIndex(
+            (x) => x.id === gift.id
+          );
+          if (idx === -1) {
+            return {
+              balance: state.balance + gift.sellPrice,
+              starsEarned: state.starsEarned + gift.sellPrice,
+              reward: null,
+            };
+          }
+          const inv = [...state.inventory];
+          inv.splice(idx, 1);
+          return {
+            inventory: inv,
+            inventoryValue: state.inventoryValue - gift.sellPrice,
+            balance: state.balance + gift.sellPrice,
+            starsEarned: state.starsEarned + gift.sellPrice,
+            reward: null,
+          };
+        });
+      },
+
+      // Продать предмет из инвентаря по уникальному uid (или id как fallback)
+      sellGift(uidOrId) {
+        set((state) => {
+          const idx = state.inventory.findIndex(
+            (x) => (x.uid || x.id) === uidOrId
+          );
+          if (idx === -1) return state;
+
+          const gift = state.inventory[idx];
+          const inv = [...state.inventory];
+          inv.splice(idx, 1);
+
+          return {
+            inventory: inv,
+            inventoryValue: Math.max(0, state.inventoryValue - gift.sellPrice),
+            balance: state.balance + gift.sellPrice,
+            starsEarned: state.starsEarned + gift.sellPrice,
+          };
+        });
+      },
+
+      clearReward() {
+        set({ reward: null });
+      },
+
+      addBalance(value) {
+        set((s) => ({ balance: Math.max(0, s.balance + Math.floor(value)) }));
+      },
+
+      setBalance(value) {
+        set({ balance: Math.max(0, Math.floor(value)) });
+      },
+
+      resetGame() {
+        set({
+          balance: 500,
+          xp: 0,
+          level: 1,
+          inventory: [],
+          opened: 0,
+          starsEarned: 0,
+          inventoryValue: 0,
+          lastDaily: 0,
+          reward: null,
+          pending: null,
+          settledCaseRun: 0,
+        });
+      },
+    }),
+    {
+      name: "satoshi-gifts-save-v1",
+      partialize: (s) => ({
+        balance: s.balance,
+        xp: s.xp,
+        level: s.level,
+        inventory: s.inventory,
+        opened: s.opened,
+        starsEarned: s.starsEarned,
+        inventoryValue: s.inventoryValue,
+        lastDaily: s.lastDaily,
+        settledCaseRun: s.settledCaseRun || 0,
+      }),
+    }
+  )
+);

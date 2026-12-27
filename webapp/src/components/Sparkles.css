@@ -1,0 +1,42 @@
+.sparkles{
+position:absolute;
+inset:0;
+overflow:hidden;
+pointer-events:none;
+z-index:3;
+}
+
+.spark{
+position:absolute;
+bottom:-10px;
+border-radius:50%;
+animation-name:sparkFloat;
+animation-timing-function:ease-in-out;
+animation-iteration-count:infinite;
+will-change:transform,opacity;
+}
+
+/* маленькая «звёздочка» с четырьмя лучами */
+.spark::before{
+content:"";
+position:absolute;
+inset:-40%;
+background:
+linear-gradient(0deg,transparent 45%,rgba(255,255,255,.9) 50%,transparent 55%),
+linear-gradient(90deg,transparent 45%,rgba(255,255,255,.9) 50%,transparent 55%);
+border-radius:50%;
+opacity:.7;
+}
+
+@keyframes sparkFloat{
+0%{
+transform:translate3d(0,0,0) scale(.4) rotate(0deg);
+opacity:0;
+}
+15%{opacity:1}
+85%{opacity:.8}
+100%{
+transform:translate3d(var(--drift,0),-240px,0) scale(1.15) rotate(180deg);
+opacity:0;
+}
+}

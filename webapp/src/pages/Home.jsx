@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useGame, caseOutcomes } from "../store/game";
 import { CASES } from "../data/cases";
+import { addToHomeScreen, haptic } from "../utils/telegram";
 import "./Home.css";
 
 export default function Home() {
@@ -134,6 +135,14 @@ export default function Home() {
                 }
 
             </div>
+
+            <button
+                className="open-case-btn"
+                style={{ marginBottom: 18 }}
+                onClick={() => { haptic("light"); addToHomeScreen(); }}
+            >
+                ➕ Добавить в Telegram
+            </button>
 
         </div>
 

@@ -159,6 +159,66 @@ export const useGame = create((set, get) => ({
 
   },
 
+  // Отметить, что daily-кейс открыт (кулдаун 24ч)
+  markDailyOpened() {
+    set({ lastDaily: Date.now() });
+  },
+
+  dailyReady() {
+    const box = getCase("daily");
+    const cd = box?.cooldown || 86400000;
+    return Date.now() - get().lastDaily >= cd;
+  },
+
+  // ===== UPGRADER =====
+  // Шанс успеха = (стоимость донора / стоимость цели) * 100, ограничен 5..90%
+  upgradeChance(donor, target) {
+    if (!donor || !target) return 0;
+    const raw = (donor.sellPrice / Math.max(1, target.sellPrice)) * 100;
+    return Math.max(5, Math.min(90, Math.round(raw)));
+  },
+
+  // Запуск апгрейда: списывает донора из инвентаря, возвращает результат
+  // { ok, chance, won, gift } — награда начисляется только после анимации (resolveUpgrade)
+  startUpgrade(donorId, targetGift) {
+    const state = get();
+    const donor = state.inventory.find((x) => x.id === donorId);
+    if (!donor || !targetGift) return null;
+
+    const chance = get().upgradeChance(donor, targetGift);
+    const roll = Math.random() * 100;
+    const won = roll < chance;
+
+    // Убираем донора из инвентаря сразу — ставка сделана
+    set((s) => ({
+      inventory: (() => {
+        const idx = s.inventory.findIndex((x) => x.id === donorId);
+        const inv = [...s.inventory];
+        if (idx !== -1) inv.splice(idx, 1);
+        return inv;
+      })(),
+      inventoryValue: s.inventoryValue - donor.sellPrice,
+      xp: s.xp + 10,
+      level: Math.floor((s.xp + 10) / 500) + 1,
+    }));
+
+    return { donor, chance, won, target: targetGift };
+  },
+
+  // Применяем результат апгрейда после остановки анимации
+  resolveUpgrade(result) {
+    if (!result) return;
+    if (result.won) {
+      set((s) => ({
+        inventory: [...s.inventory, result.target],
+        inventoryValue: s.inventoryValue + result.target.sellPrice,
+        reward: { type: "gift", gift: result.target, settled: true, upgraded: true },
+      }));
+    } else {
+      set({ reward: null });
+    }
+  },
+
   // Оставить подарок в инвентаре (он уже там после settleDrop)
   keepReward() {
 

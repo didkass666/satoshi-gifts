@@ -1,74 +1,30 @@
 import { NavLink } from "react-router-dom";
-import {
-    House,
-    Gift,
-    Package,
-    User
-} from "lucide-react";
-
-import "./BottomNav.css";
+import { House, Gift, Zap, Package, User } from "lucide-react";
 
 export default function BottomNav() {
+  const items = [
+    { to: "/", icon: House, label: "Home", end: true },
+    { to: "/cases", icon: Gift, label: "Cases" },
+    { to: "/upgrade", icon: Zap, label: "Upgrader" },
+    { to: "/inventory", icon: Package, label: "Items" },
+    { to: "/profile", icon: User, label: "Profile" },
+  ];
 
-    return (
-
-        <nav className="bottom-nav">
-
-            <NavLink
-                to="/"
-                end
-                className={({isActive}) =>
-                    isActive ? "item active" : "item"
-                }
-            >
-
-                <House size={22}/>
-
-                <span>Home</span>
-
-            </NavLink>
-
-            <NavLink
-                to="/cases"
-                className={({isActive}) =>
-                    isActive ? "item active" : "item"
-                }
-            >
-
-                <Gift size={22}/>
-
-                <span>Cases</span>
-
-            </NavLink>
-
-            <NavLink
-                to="/inventory"
-                className={({isActive}) =>
-                    isActive ? "item active" : "item"
-                }
-            >
-
-                <Package size={22}/>
-
-                <span>Items</span>
-
-            </NavLink>
-
-            <NavLink
-                to="/profile"
-                className={({isActive}) =>
-                    isActive ? "item active" : "item"
-                }
-            >
-
-                <User size={22}/>
-
-                <span>Profile</span>
-
-            </NavLink>
-
-        </nav>
-
-    );
-
+  return (
+    <nav className="bottom-nav">
+      {items.map(({ to, icon: Icon, label, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) => (isActive ? "bn-item active" : "bn-item")}
+        >
+          <span className="bn-icon">
+            <Icon size={20} strokeWidth={2.2} />
+          </span>
+          <span className="bn-label">{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
 }

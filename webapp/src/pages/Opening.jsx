@@ -14,6 +14,7 @@ export default function Opening() {
     const rollDrop = useGame(s => s.rollDrop);
     const settleDrop = useGame(s => s.settleDrop);
     const setBalance = useGame(s => s.setBalance);
+    const markDailyOpened = useGame(s => s.markDailyOpened);
 
     // какой кейс открыаем — из query (?case=id), по умолчанию первый
     const params = new URLSearchParams(window.location.search);
@@ -55,6 +56,11 @@ export default function Opening() {
         // Сразу списываем цену кейса — честная игра
         if (caseData.price > 0) {
             setBalance(balance - caseData.price);
+        }
+
+        // Для daily-кейса запускаем кулдаун 24ч
+        if (caseData.id === "daily") {
+            markDailyOpened();
         }
 
         spinKey.current += 1;

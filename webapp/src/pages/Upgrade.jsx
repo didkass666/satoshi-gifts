@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Zap } from "lucide-react";
 import { gifts } from "../data/gifts";
 import { useGame } from "../store/game";
 import RewardModal from "../components/RewardModal";
+import Sparkles from "../components/Sparkles";
 import "./Upgrade.css";
 
 const RARITY_ORDER = ["Common", "Rare", "Epic", "Legendary"];
@@ -13,16 +14,17 @@ export default function Upgrade() {
   const startUpgrade = useGame((s) => s.startUpgrade);
   const resolveUpgrade = useGame((s) => s.resolveUpgrade);
 
-  const [donorId, setDonorId] = useState(null);
+  const [donorUid, setDonorUid] = useState(null);
   const [targetId, setTargetId] = useState(null);
   const [phase, setPhase] = useState("idle"); // idle | spinning | done
   const [result, setResult] = useState(null);
   const [fillPct, setFillPct] = useState(0);
   const timerRef = useRef(null);
 
-  const donor = inventory.find((g) => g.id === donorId) || null;
+  const donor = inventory.find((g) => (g.uid || g.id) === donorUid) || null;
   const target = gifts.find((g) => g.id === targetId) || null;
 
+  // шанс считаем из РЕАЛЬНОГО донора и цели (не из стального result)
   const chance = donor && target ? upgradeChance(donor, target) : 0;
 
   const groupedTargets = useMemo(() => {
@@ -32,10 +34,12 @@ export default function Upgrade() {
     }));
   }, []);
 
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
   function start() {
     if (!donor || !target || phase === "spinning") return;
 
-    const res = startUpgrade(donor.id, target);
+    const res = startUpgrade(donor.uid || donor.id, target);
     if (!res) return;
 
     setResult(res);
@@ -47,7 +51,7 @@ export default function Upgrade() {
     const finishAt = setTimeout(() => {
       resolveUpgrade(res);
       setPhase("done");
-      setDonorId(null);
+      setDonorUid(null);
       setTimeout(() => {
         setPhase("idle");
         setFillPct(0);
@@ -172,10 +176,10 @@ export default function Upgrade() {
           <div className="up-items">
             {inventory.map((g, i) => (
               <button
-                key={`${g.id}-${i}`}
-                className={`up-item ${donorId === g.id ? "selected" : ""}`}
+                key={g.uid || `${g.id}-${i}`}
+                className={`up-item ${donorUid === (g.uid || g.id) ? "selected" : ""}`}
                 disabled={phase !== "idle"}
-                onClick={() => setDonorId(g.id)}
+                onClick={() => setDonorUid(g.uid || g.id)}
               >
                 <img src={g.image} alt={g.name} />
                 <span>{g.name}</span>
@@ -189,8 +193,9 @@ export default function Upgrade() {
       {/* оверлей результата */}
       {phase === "spinning" && result && (
         <div className="up-spin-overlay">
+          <Sparkles count={26} />
           <div className="up-spin-orbit">
-            <img src={donor?.image} alt="" className="ghost left" />
+            <img src={result.donor.image} alt="" className="ghost left" />
             <Zap size={40} className="spark" />
             <img src={result.target.image} alt="" className="ghost right" />
           </div>

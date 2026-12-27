@@ -4,7 +4,7 @@ import "./Roulette.css";
 const CARD_W = 150;
 const GAP = 18; // должен совпадать с gap в .roulette-strip (CSS)
 const STEP = CARD_W + GAP; // ширина шага карточки с учётом gap
-const REPEAT = 8;
+const REPEAT = 12; // повторов списка подарков в ленте
 
 export default function Roulette({
   gifts = [],
@@ -14,7 +14,9 @@ export default function Roulette({
 }) {
   const [offset, setOffset] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [finished, setFinished] = useState(false);
   const started = useRef(false);
+  const finishedRef = useRef(false);
   const containerRef = useRef(null);
 
   const strip = useMemo(() => {
@@ -32,6 +34,8 @@ export default function Roulette({
     if (started.current) return;
 
     started.current = true;
+    finishedRef.current = false;
+    setFinished(false);
 
     const n = gifts.length;
 
@@ -79,14 +83,30 @@ export default function Roulette({
     // onFinish срабатывает только после полной остановки ленты
     const timer = setTimeout(() => {
       setSpinning(false);
-      onFinish?.();
+      setFinished(true);
+      if (!finishedRef.current) {
+        finishedRef.current = true;
+        onFinish?.();
+      }
     }, duration + 120);
 
     return () => clearTimeout(timer);
   }, [winner, strip]);
 
   return (
-    <div className="roulette" ref={containerRef}>
+    <div
+      className={`roulette ${spinning ? "is-spinning" : ""} ${
+        finished && !spinning ? "is-locked" : ""
+      }`}
+      ref={containerRef}
+    >
+      {/* фоновые эффекты */}
+      <div className="roulette-bg-grid" aria-hidden />
+      <div
+        className={`roulette-pulse ${finished && !spinning ? "pulse-win" : ""}`}
+        aria-hidden
+      />
+
       <div className={`roulette-pointer ${spinning ? "spin-glow" : ""}`} />
 
       <div className="roulette-fade roulette-fade-left" />
@@ -101,18 +121,25 @@ export default function Roulette({
             : "none",
         }}
       >
-        {strip.map((gift, index) => (
-          <div
-            className={`roulette-card rarity-${gift.rarity.toLowerCase()}`}
-            key={index}
-          >
-            <img src={gift.image} alt={gift.name} draggable={false} />
-
-            <h4>{gift.name}</h4>
-
-            <span>⭐ {gift.sellPrice}</span>
-          </div>
-        ))}
+        {strip.map((gift, index) => {
+          const isWinner =
+            finished && !spinning && winner && gift.id === winner.id;
+          return (
+            <div
+              className={`roulette-card rarity-${(gift.rarity || "")
+                .toLowerCase()
+                .replace(/\s+/g, "-")} ${isWinner ? "winner-card" : ""}`}
+              key={index}
+            >
+              <div className="roulette-card-inner">
+                <img src={gift.image} alt={gift.name} draggable={false} />
+              </div>
+              <h4>{gift.name}</h4>
+              <span className="roulette-card-price">⭐ {gift.sellPrice}</span>
+              {isWinner && <div className="winner-sparkles" aria-hidden />}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

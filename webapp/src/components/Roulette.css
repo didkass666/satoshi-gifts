@@ -1,12 +1,47 @@
 .roulette{
 position:relative;
 overflow:hidden;
-height:220px;
+height:240px;
 width:100%;
-background:linear-gradient(180deg,#1a0b2e,#12061f);
-border-radius:24px;
-border:1px solid rgba(168,85,247,.25);
-box-shadow:inset 0 0 40px rgba(88,28,135,.35);
+background:
+radial-gradient(120% 90% at 50% -20%, rgba(139,92,246,.28), transparent 60%),
+linear-gradient(180deg,#1a0b2e,#12061f 70%,#0d0518);
+border-radius:26px;
+border:1px solid rgba(168,85,247,.3);
+box-shadow:
+inset 0 0 60px rgba(88,28,135,.35),
+0 18px 50px rgba(0,0,0,.45);
+}
+
+/* фоновая сетка */
+.roulette-bg-grid{
+position:absolute;
+inset:0;
+background-image:
+linear-gradient(rgba(168,85,247,.06) 1px, transparent 1px),
+linear-gradient(90deg, rgba(168,85,247,.06) 1px, transparent 1px);
+background-size:34px 34px;
+mask-image:radial-gradient(80% 90% at 50% 50%, #000 30%, transparent 100%);
+pointer-events:none;
+}
+
+/* вспышка при выигрыше */
+.roulette-pulse{
+position:absolute;
+inset:0;
+pointer-events:none;
+opacity:0;
+background:radial-gradient(60% 80% at 50% 50%, rgba(250,204,21,.25), transparent 70%);
+}
+
+.pulse-win{
+animation:winFlash .9s ease-out 1;
+}
+
+@keyframes winFlash{
+0%{opacity:0}
+25%{opacity:1}
+100%{opacity:0}
 }
 
 /* Стрелка / указатель — всегда точно по центру */
@@ -35,6 +70,18 @@ border-top:12px solid #c084fc;
 filter:drop-shadow(0 0 6px rgba(192,132,252,.9));
 }
 
+.roulette-pointer::after{
+content:"";
+position:absolute;
+bottom:-2px;
+left:50%;
+transform:translateX(-50%);
+border-left:7px solid transparent;
+border-right:7px solid transparent;
+border-bottom:9px solid #7c3aed;
+filter:drop-shadow(0 0 6px rgba(168,85,247,.9));
+}
+
 .spin-glow{
 animation:pointerPulse 1s ease-in-out infinite;
 }
@@ -49,7 +96,7 @@ animation:pointerPulse 1s ease-in-out infinite;
 position:absolute;
 top:0;
 bottom:0;
-width:70px;
+width:90px;
 z-index:5;
 pointer-events:none;
 }
@@ -67,42 +114,72 @@ background:linear-gradient(-90deg,#150826,transparent);
 .roulette-strip{
 display:flex;
 gap:18px;
-padding:22px;
+padding:26px;
 will-change:transform;
 }
 
 .roulette-card{
+position:relative;
 width:150px;
-height:170px;
+height:182px;
 flex-shrink:0;
-border-radius:22px;
+border-radius:20px;
 background:linear-gradient(160deg,#241243,#180a2e);
 display:flex;
 flex-direction:column;
 align-items:center;
 justify-content:center;
 padding:12px;
+transition:transform .25s ease, box-shadow .25s ease, filter .25s ease;
+}
+
+/* стеклянный блик на карточке */
+.roulette-card::before{
+content:"";
+position:absolute;
+inset:0;
+border-radius:inherit;
+background:linear-gradient(135deg, rgba(255,255,255,.10), transparent 45%);
+pointer-events:none;
+}
+
+.roulette-card-inner{
+width:96px;
+height:96px;
+display:flex;
+align-items:center;
+justify-content:center;
+border-radius:18px;
+background:radial-gradient(70% 70% at 50% 35%, rgba(139,92,246,.22), rgba(0,0,0,.25));
 }
 
 .roulette-card img{
-width:90px;
-height:90px;
+width:84px;
+height:84px;
 object-fit:contain;
 pointer-events:none;
 user-select:none;
+filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));
 }
 
 .roulette-card h4{
 margin-top:10px;
-font-size:14px;
+font-size:13px;
+font-weight:600;
 color:white;
 text-align:center;
+white-space:nowrap;
+overflow:hidden;
+text-overflow:ellipsis;
+max-width:100%;
 }
 
-.roulette-card span{
-margin-top:8px;
-font-size:13px;
+.roulette-card-price{
+margin-top:6px;
+font-size:12px;
+font-weight:700;
 color:#d8b4fe;
+letter-spacing:.02em;
 }
 
 .rarity-common{
@@ -122,4 +199,60 @@ box-shadow:0 0 20px rgba(168,85,247,.6);
 .rarity-legendary{
 border:2px solid #d946ef;
 box-shadow:0 0 26px rgba(217,70,239,.65);
+}
+
+.rarity-stars{
+border:2px solid #facc15;
+box-shadow:0 0 18px rgba(250,204,21,.45);
+}
+
+/* затемняем все карточки, кроме выигрышной, когда лента остановилась */
+.is-locked .roulette-card{
+filter:brightness(.45) saturate(.6);
+transform:scale(.94);
+}
+
+.is-locked .winner-card{
+filter:none;
+transform:scale(1.08);
+border-color:#facc15;
+box-shadow:
+0 0 0 2px rgba(250,204,21,.85),
+0 0 34px rgba(250,204,21,.55),
+0 0 70px rgba(217,70,239,.35);
+animation:winnerBeat 1.1s ease-in-out infinite;
+z-index:4;
+}
+
+@keyframes winnerBeat{
+0%,100%{transform:scale(1.08)}
+50%{transform:scale(1.13)}
+}
+
+/* искры над выигрышной карточкой */
+.winner-sparkles{
+position:absolute;
+inset:-14px;
+pointer-events:none;
+background-image:
+radial-gradient(2px 2px at 18% 22%, #fff 45%, transparent 55%),
+radial-gradient(2px 2px at 78% 14%, #fde68a 45%, transparent 55%),
+radial-gradient(2.5px 2.5px at 88% 62%, #fff 45%, transparent 55%),
+radial-gradient(2px 2px at 30% 84%, #fcd34d 45%, transparent 55%),
+radial-gradient(2px 2px at 60% 40%, #fff 45%, transparent 55%);
+animation:sparkleTwinkle 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes sparkleTwinkle{
+from{opacity:.35; transform:scale(.96) rotate(0deg)}
+to{opacity:1; transform:scale(1.04) rotate(2deg)}
+}
+
+@media (prefers-reduced-motion: reduce){
+.spin-glow,
+.is-locked .winner-card,
+.winner-sparkles,
+.pulse-win{
+animation:none;
+}
 }

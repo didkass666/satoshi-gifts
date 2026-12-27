@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useGame, caseOutcomes } from "../store/game";
 import { getCase } from "../data/cases";
 import Roulette from "../components/Roulette";
@@ -13,50 +13,43 @@ export default function Opening() {
     const balance = useGame(s => s.balance);
     const rollDrop = useGame(s => s.rollDrop);
     const settleDrop = useGame(s => s.settleDrop);
-    const setBalance = useGame(s => s.setBalance);
 
     // какой кейс открыаем — из query (?case=id), по умолчанию первый
-    const params = new URLSearchParams(window.location.search);
-
-    let caseId = params.get("case");
-
-    if (!caseId) {
-        // поддержка старого формата /opening/:id
-        const seg = window.location.pathname.split("/").filter(Boolean);
-        if (seg[0] === "opening" && seg[1]) caseId = seg[1];
-    }
-
-    caseId = caseId || "daily";
+    const [searchParams] = useSearchParams();
+    const caseId = searchParams.get("case") || "daily";
     const caseData = getCase(caseId) || getCase("daily");
 
     const [phase, setPhase] = useState("idle"); // idle | spinning | done
     const [drop, setDrop] = useState(null);
     const spinKey = useRef(0);
+    const settledRef = useRef(false); // защита от двойного начисления (StrictMode / повторный onFinish)
 
     // Все возможные исходы кейса: карточки для ленты + шансы
     const outcomes = useMemo(() => caseOutcomes(caseData), [caseId]);
 
-    const cards = outcomes.map(o => o.card);
+    const cards = useMemo(() => outcomes.map(o => o.card), [outcomes]);
 
+    // Сброс состояния при смене кейса
     useEffect(() => {
-        return () => setPhase("idle");
+        setPhase("idle");
+        setDrop(null);
+        settledRef.current = false;
     }, [caseId]);
 
     function openCase() {
 
         if (phase === "spinning") return;
 
-        if (caseData.price > balance) return;
-
         const d = rollDrop(caseData.id);
-
         if (!d) return;
 
-        // Сразу списываем цену кейса — честная игра
+        // Списываем цену кейса атомарно через store сразу после ролла дропа —
+        // rollDrop уже проверил достаточность баланса на актуальном состоянии.
         if (caseData.price > 0) {
-            setBalance(balance - caseData.price);
+            useGame.getState().deductStars(caseData.price);
         }
 
+        settledRef.current = false;
         spinKey.current += 1;
         setDrop(d);
         setPhase("spinning");
@@ -65,6 +58,11 @@ export default function Opening() {
     function onSpinFinish() {
 
         if (!drop) return;
+
+        // Награда выдаётся ровно один раз на спин:
+        // лента докрутилась -> предмет гарантированно в инвентаре / звёзды на балансе
+        if (settledRef.current) return;
+        settledRef.current = true;
 
         settleDrop(drop);
         setPhase("done");
@@ -76,9 +74,32 @@ export default function Opening() {
 
         <div className="opening">
 
-            <button className="back" onClick={() => navigate("/")}>
-                ← Назад
-            </button>
+            {/* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */}
+
+            <div className="opening-topbar">
+
+                <button className="back" onClick={() => navigate(-1)}>
+                    ← Назад
+                </button>
+
+                <div className="opening-balance">
+                    ⭐ {balance}
+                </div>
+
+            </div>
+
+            {/* ===== ЗАГОЛОВОК КЕЙСА ===== */}
+
+            <div className="opening-case-title">
+                <h1>{caseData.name}</h1>
+                <p>
+                    {phase === "spinning"
+                        ? "Крутим барабан..."
+                        : phase === "done"
+                            ? "Награда начислена ✔"
+                            : `Цена: ${caseData.price === 0 ? "FREE" : "⭐ " + caseData.price}`}
+                </p>
+            </div>
 
             {/* ===== РУЛЕТКА СВЕРХУ ===== */}
 
@@ -103,6 +124,12 @@ export default function Opening() {
                             : `OPEN CASE — ${caseData.price === 0 ? "FREE" : "⭐ " + caseData.price}`
                 }
             </button>
+
+            {phase !== "spinning" && caseData.price > balance && (
+                <span className="open-btn-hint">
+                    не хватает ⭐ {caseData.price - balance} — продайте подарок в инвентаре
+                </span>
+            )}
 
             {/* ===== ОПИСАНИЕ КЕЙСА ===== */}
 

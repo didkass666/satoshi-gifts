@@ -1,5 +1,41 @@
+import { useMemo } from "react";
 import { useGame } from "../store/game";
 import "./RewardModal.css";
+
+const SPARK_COUNT = 18;
+
+function Sparks() {
+  const sparks = useMemo(
+    () =>
+      Array.from({ length: SPARK_COUNT }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 0.9,
+        duration: 1 + Math.random() * 1.2,
+        size: 4 + Math.random() * 6,
+        color: ["#facc15", "#e9d5ff", "#c084fc", "#ffffff"][i % 4],
+      })),
+    []
+  );
+
+  return (
+    <div className="reward-sparks" aria-hidden>
+      {sparks.map((s) => (
+        <span
+          key={s.id}
+          style={{
+            left: `${s.left}%`,
+            width: s.size,
+            height: s.size,
+            background: s.color,
+            animationDelay: `${s.delay}s`,
+            animationDuration: `${s.duration}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function RewardModal() {
 
@@ -14,19 +50,23 @@ export default function RewardModal() {
 
         return (
 
-            <div className="reward-overlay">
+            <div className="reward-overlay" onClick={clearReward}>
 
-                <div className="reward-modal">
+                <Sparks />
+
+                <div className="reward-modal reward-stars" onClick={(e) => e.stopPropagation()}>
 
                     <div className="reward-glow" />
 
-                    <h1>⭐</h1>
-
                     <p className="reward-label">You won</p>
 
-                    <h2>+{reward.amount} Stars</h2>
+                    <div className="stars-orb">⭐</div>
 
-                    <button onClick={clearReward}>
+                    <h2 className="stars-amount">+{reward.amount}</h2>
+
+                    <p className="stars-name">Stars</p>
+
+                    <button className="btn-continue" onClick={clearReward}>
                         Continue
                     </button>
 
@@ -39,22 +79,27 @@ export default function RewardModal() {
     }
 
     const gift = reward.gift;
+    const rarityClass = `r-${(gift.rarity || "").toLowerCase().replace(/\s+/g, "-")}`;
 
     return (
 
-        <div className="reward-overlay">
+        <div className="reward-overlay" onClick={keepReward}>
 
-            <div className="reward-modal">
+            <Sparks />
+
+            <div className={`reward-modal reward-gift ${rarityClass}`} onClick={(e) => e.stopPropagation()}>
 
                 <div className="reward-glow" />
 
-                <img src={gift.image} alt={gift.name} />
-
                 <p className="reward-label">You won</p>
+
+                <div className="reward-frame">
+                    <img src={gift.image} alt={gift.name} />
+                </div>
 
                 <h2>{gift.name}</h2>
 
-                <span className={`reward-rarity r-${(gift.rarity || "").toLowerCase()}`}>
+                <span className={`reward-rarity ${rarityClass}`}>
                     {gift.rarity}
                 </span>
 

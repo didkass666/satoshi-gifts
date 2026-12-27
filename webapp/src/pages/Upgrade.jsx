@@ -52,7 +52,10 @@ export default function Upgrade() {
   const resolveUpgrade = useGame((s) => s.resolveUpgrade);
   const addCustomGift = useGame((s) => s.addCustomGift);
 
-  const [donorUid, setDonorUid] = useState(null);
+  const [donorUid, setDonorUid] = useState(null); // uid инвентаря ИЛИ "drop:<dataURL>" для брошенной вещи
+  const [dropped, setDropped] = useState(null); // { image, name } — кинутая прямо на арену вещь
+  const [dragOver, setDragOver] = useState(false);
+  const dropInputRef = useRef(null);
   const [targetId, setTargetId] = useState(null);
   const [phase, setPhase] = useState("idle"); // idle | spinning | done
   const [result, setResult] = useState(null);
@@ -70,7 +73,10 @@ export default function Upgrade() {
   const [cError, setCError] = useState("");
   const fileInputRef = useRef(null);
 
-  const donor = inventory.find((g) => (g.uid || g.id) === donorUid) || null;
+  // донор: либо из инвентаря, либо «брошенная» вещь (файл/картинка)
+  const donor = dropped
+    ? dropped
+    : inventory.find((g) => (g.uid || g.id) === donorUid) || null;
   const target =
     gifts.find((g) => g.id === targetId) ||
     inventory.find((g) => (g.uid || g.id) === targetId) ||
@@ -88,6 +94,26 @@ export default function Upgrade() {
   }, []);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  // ===== БРОСОК ВЕЩИ НА АРЕНУ (drag&drop / выбор файла) =====
+  async function acceptDrop(files) {
+    const file = files?.[0];
+    if (!file || !file.type?.startsWith("image/")) return;
+    if (file.size > 4 * 1024 * 1024) return;
+    try {
+      const image = await loadImageFile(file);
+      const price = Math.max(
+        1,
+        parseInt(window.prompt(`⭐ Стоимость вещи "${file.name}" в звёздах?`, "300"), 10) || 300
+      );
+      const card = addCustomGift({ name: file.name.replace(/\.[^.]+$/, "") || "Твоя вещь", image, sellPrice: price, rarity: "Rare" });
+      if (card) {
+        setDropped(card);
+        setDonorUid(null);
+        haptic("medium");
+      }
+    } catch (e) {}
+  }
 
   function start() {
     if (!donor || !target || phase === "spinning") return;
@@ -108,6 +134,7 @@ export default function Upgrade() {
       haptic(res.won ? "success" : "error");
       setPhase("done");
       setDonorUid(null);
+      setDropped(null);
       setTargetId(null);
       setTimeout(() => {
         setPhase("idle");
@@ -188,9 +215,22 @@ export default function Upgrade() {
         </p>
       </div>
 
-      {/* ===== АРЕНА ===== */}
+      {/* ===== АРЕНА (можно КИДАТЬ вещи: drag&drop файла или клик — выбор) ===== */}
       <div className="up-arena card">
-        <div className={`up-slot ${donor ? "filled" : ""}`}>
+        <div
+          className={`up-slot ${donor ? "filled" : ""} ${dragOver ? "over" : ""}`}
+          onClick={() => !donor && dropInputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            acceptDrop(e.dataTransfer.files);
+          }}
+        >
           {donor ? (
             <>
               {donor.image ? (
@@ -200,14 +240,34 @@ export default function Upgrade() {
               )}
               <span className="up-slot-name">{donor.name}</span>
               <span className="up-slot-price">⭐ {donor.sellPrice}</span>
+              <button
+                className="up-slot-x"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDropped(null);
+                  setDonorUid(null);
+                }}
+              >
+                <X size={12} />
+              </button>
             </>
           ) : (
             <span className="up-slot-empty">
-              Твой
+              Кинь вещь сюда
               <br />
-              предмет
+              (файл или выбери)
             </span>
           )}
+          <input
+            ref={dropInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              acceptDrop(e.target.files);
+              e.target.value = "";
+            }}
+          />
         </div>
 
         <div className={`up-vs ${phase === "spinning" ? "pulse" : ""}`}>

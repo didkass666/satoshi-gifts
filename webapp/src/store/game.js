@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import { gifts } from "../data/gifts";
 import { getCase, randomReward } from "../data/cases";
 
@@ -46,7 +47,9 @@ export function caseOutcomes(caseData) {
   return out;
 }
 
-export const useGame = create((set, get) => ({
+export const useGame = create(
+  persist(
+    (set, get) => ({
 
   balance: 500,
 
@@ -242,6 +245,54 @@ export const useGame = create((set, get) => ({
 
     set({ balance: Math.max(0, Math.floor(value)) });
 
+  },
+
+  addStars(amount) {
+
+    set((state) => ({
+      balance: state.balance + amount,
+      starsEarned: state.starsEarned + amount,
+    }));
+
+  },
+
+  // Атомарное списание цены кейса (защита от устаревшего замыкания в компоненте)
+  deductStars(amount) {
+
+    set((state) => ({
+      balance: Math.max(0, state.balance - amount),
+    }));
+
+  },
+
+  resetGame() {
+
+    set({
+      balance: 500,
+      xp: 0,
+      level: 1,
+      inventory: [],
+      opened: 0,
+      starsEarned: 0,
+      inventoryValue: 0,
+      reward: null,
+    });
+
   }
 
-}));
+}),
+{
+  name: "satoshi-game-v2",
+  // награда-модалка не должна «застревать» между сессиями
+  partialize: (state) => ({
+    balance: state.balance,
+    xp: state.xp,
+    level: state.level,
+    inventory: state.inventory,
+    opened: state.opened,
+    starsEarned: state.starsEarned,
+    inventoryValue: state.inventoryValue,
+    lastDaily: state.lastDaily,
+  }),
+}
+));
